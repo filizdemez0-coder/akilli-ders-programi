@@ -32,3 +32,15 @@
 **Test:** 40/40 geçti.
 
 **Sonraki adım (Hafta 11):** alternatif programları karşılaştırma modülü; CSRF belirteci; `/cikis`'in POST'a çevrilmesi.
+
+## Hafta 11 — Program karşılaştırma (`v0.11.0`, 10.12.2026)
+
+| Modül | Durum | Kanıt |
+|---|---|---|
+| Alternatif program modeli (`AlternatifProgram`, `AlternatifDersleri`) | ✅ | ER diyagramı, `backend/sema.py` |
+| Karşılaştırma ölçütleri ve en iyi programın işaretlenmesi | ✅ AKTS, çakışma, ders, ilgi uyumu, boş gün, en yoğun gün | `tests/test_karsilastirma.py` (10 test) |
+| İş kuralları P1–P5, sahiplik, transaction | ✅ | `test_program_karsilastirma_akisi` |
+| Canlı | ✅ Sayfa altında "sürüm 0.11.0" | — |
+
+**Test:** 51/51 geçti. **Bilinen eksik:** Takvim sayfasında tatil API anahtarı Render'da güncellenmeli ("API kullanılamıyor").
+**Sonraki adım (Hafta 12):** ders yükü ve ilerleme raporu (toplulaştırma, grafik).

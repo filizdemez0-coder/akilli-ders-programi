@@ -147,4 +147,4 @@ P4 sahiplik kontrolü (başkasının alternatifi → 403) · P5 yalnızca geçer
 **Asıl program yap** ile uygulanır; eski program alternatif olarak saklanır, işlem tek transaction'dır.
 
 **Entegrasyon:** çakışma kontrolü `cakisma.program_cakismalari`, ilgi alanları Hafta 10 öneri profilinden, AKTS sınırı programla aynı sabitten gelir.
-**Testler:** 51 test (karşılaştırma 10 birim + 1 entegrasyon).
+**Testler:** 51 test (karşılaştırma 10 birim + 1 entegrasyon). **Sözlü hazırlık:** `docs/SOZLU_HAZIRLIK_H11.md`

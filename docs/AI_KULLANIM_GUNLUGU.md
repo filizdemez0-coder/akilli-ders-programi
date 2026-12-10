@@ -24,12 +24,20 @@ Bu belge iki ayrı şeyi kaydeder:
 | 8–10 (20.11.2026) | Claude Code (Claude Opus 5.5) | Proje incelemesi | "Projemi incele" → hata ve eksik listesi | Bulgular koda bakılarak tek tek kontrol edildi; 3 tanesi bu sürümde düzeltildi (aşağıda) |
 | 8–10 (20.11.2026) | Claude Code (Claude Opus 5.5) | Hafta 8 eksik kontrolü, Hafta 9–10 modülleri | Ders paketindeki Hafta 8–10 tabloları verildi; eksikler soruldu, takvim ve öneri modülleri istendi | `python -m unittest discover tests -v` → 36 test geçti. Gerçek Claude API'si anahtar olmadığı için yerelde çağrılmadı; yalnızca istek biçimi ve hata eşlemesi denendi |
 | 8–10 (20.11.2026) | Claude (sohbet) | Hafta 8–10 son kontrol | "8, 9 ve 10'da eksik var mı" soruldu | 36 testin geçtiği ayrı bir kopyada doğrulandı; depoda API anahtarı olmadığı tarandı; Claude API çağrısındaki parametreler (`output_config.effort`, JSON şeması, `fallbacks`) ve `anthropic==2.6.0` resmi belgelerle karşılaştırıldı; ER diyagramı gerçek şemayla karşılaştırılıp yeniden çizildi; `pyrightconfig.json` eklendi; Hafta 9–10 Word raporları hazırlandı |
+| 10 (20.11.2026) | Claude Code (Claude Opus 5.5) | Öneri modelinin ücretsiz Gemini'ye taşınması | Claude API'ye kredi yüklenemedi; ücretsiz sağlayıcıya geçiş, ardından canlıdaki 503/zaman aşımı sorunu | Google AI Studio anahtarı Render'a `GEMINI_API_KEY` olarak girildi; `/yonetici/ai-gunlugu`'nda istek ve Google hata metinleri görüldü; yedek model eklendi; 40 test geçti. Commit: `5cf3ef9`, `1c90fd0` |
+| 11 (10.12.2026) | Claude Code (Claude Opus 5.5) | Program karşılaştırma modülü | Ders paketinin Hafta 11 tablosu verilip alternatif program modeli, karşılaştırma ölçütleri ve en iyi programın işaretlenmesi istendi | Puan formülü elle hesaplanan örnekle karşılaştırıldı (`docs/SOZLU_HAZIRLIK_H11.md`); 51 test geçti; GitHub sürümü sıfırdan indirilip test edildi; canlıda "sürüm 0.11.0" görüldü. Commit: `1476044`, etiket `v0.11.0` |
+| 11 (10.12.2026) | Claude (sohbet) | Eksik kontrolü ve belgeler | "Bilgisayarıma bak, eksik varsa kontrol et", "eksiklerimi sen yap" | Kök klasördeki 7 kopya dosya silindi; Hafta 9–10 Word raporlarında "Claude API" yazan yerler Gemini'ye göre düzeltildi ve boşluklar dolduruldu; Hafta 11 raporları ve sözlü hazırlık hazırlandı. Takvimdeki "anahtar geçersiz" uyarısının nedeni (Calendarific'te anahtarın yenilenmesi) bulundu; anahtarı yapay zekâ değil öğrenci girer |
 
 ### 20.11.2026 oturumunda yapay zekânın önerdiği ve kabul edilen değişiklikler
 - Örnek verilerin her açılışta geri gelmesi hatası → `Ayar.OrnekVeriSurumu` ile tek seferlik ekleme.
 - Canlıda gizli anahtar unutulursa bilinen anahtarla açılma riski → açılışta rastgele anahtar üretiliyor.
 - Eski `frontend/init_db.py` kopyası silindi.
 - `backend/takvim.py`, `backend/oneri.py`, ilgili sayfalar ve testler.
+
+### 10.12.2026 (Hafta 11) oturumunda kabul edilen değişiklikler
+- `backend/karsilastirma.py`, `AlternatifProgram` / `AlternatifDersleri` tabloları, `/karsilastir` sayfası, 11 test.
+- Yönetici şube silince şubenin alternatiflerden de çıkarılması; `init_db.py` çıktısındaki "sahte veriler" ifadesi "örnek veriler" yapıldı.
+- Karşılaştırma için yapay zekâ çağrısı **kullanılmadı**: açık bir formül her seferinde aynı ve açıklanabilir sonuç verir.
 
 ### Bilerek kabul edilmeyen / sonraya bırakılanlar
 - CSRF belirteci, `/cikis`'in POST'a çevrilmesi, ekleme sırasında yarış durumu (transaction): ayrı bir güvenlik iterasyonuna bırakıldı.
