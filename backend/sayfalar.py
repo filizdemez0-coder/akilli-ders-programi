@@ -357,6 +357,7 @@ input:focus,select:focus{outline:none;border-color:var(--vurgu);box-shadow:0 0 0
     <a href="/panel" class="{{ 'aktif' if aktif == 'panel' }}">Panel</a>
     <a href="/dersler" class="{{ 'aktif' if aktif == 'dersler' }}">Ders Programım</a>
     <a href="/oneri" class="{{ 'aktif' if aktif == 'oneri' }}">Seçmeli Önerisi</a>
+    <a href="/karsilastir" class="{{ 'aktif' if aktif == 'karsilastir' }}">Karşılaştır</a>
     <a href="/takvim" class="{{ 'aktif' if aktif == 'takvim' }}">Takvim</a>
     {% if session.get('rol') == 'yonetici' %}<a href="/yonetici/katalog" class="{{ 'aktif' if aktif == 'katalog' }}">Katalog Yönetimi</a>
     <a href="/yonetici/ai-gunlugu" class="{{ 'aktif' if aktif == 'ai' }}">AI Günlüğü</a>{% endif %}
@@ -769,5 +770,69 @@ AI_GUNLUGU = """
       </details></td>
     </tr>{% endfor %}</tbody>
   </table></div>{% endif %}
+</div>
+"""
+
+
+# =====================================================================
+# HAFTA 11: Program karşılaştırma modülü
+# =====================================================================
+KARSILASTIRMA = """
+<div class="sayfa-bas">
+  <div><h1>Program karşılaştırma</h1>
+  <p>Mevcut programını alternatiflerle yan yana karşılaştır · {{ alternatif_sayisi }} / {{ en_fazla }} alternatif ·
+    ilgi alanların: {% if ilgiler %}<b>{{ ilgiler|join(', ') }}</b>{% else %}<a href="/oneri">henüz seçilmedi</a>{% endif %}</p></div>
+</div>
+
+<div class="kart" style="border-color:var(--vurgu)">
+  <div class="kart-bas"><h2>Karşılaştırma tablosu</h2><span class="rozet mavi">★ En iyi program</span></div>
+  <div class="tablo-kap"><table>
+    <thead><tr><th>Sıra</th><th>Program</th><th>AKTS</th><th>Çakışma</th><th>Ders</th><th>İlgi uyumu</th>
+      <th>Boş gün</th><th>En yoğun gün</th><th>Puan</th><th></th></tr></thead>
+    <tbody>{% for s in sonuc %}{% set o = s.olcutler %}
+    <tr style="{{ 'background:var(--vurgu-acik)' if s.en_iyi }}">
+      <td>{% if s.gecerli %}<b>{{ s.sira }}.</b>{% else %}—{% endif %}</td>
+      <td><b>{{ s.ad }}</b> {% if s.en_iyi %}<span class="rozet mavi">★ En iyi</span>{% endif %}
+        {% if not s.gecerli %}<span class="rozet kirmizi">Geçersiz</span>
+          <span class="ikincil" style="color:var(--uyari)">{{ s.hatalar|join(' ') }}</span>{% endif %}
+        <span class="ikincil">{% for t in s.oturumlar %}{{ t.DersKodu }} ({{ t.Gun[:3] }} {{ t.Baslangic }}){{ ', ' if not loop.last }}{% else %}Ders yok{% endfor %}</span></td>
+      <td style="{{ 'color:var(--uyari);font-weight:700' if o.akts > akts_sinir }}">{{ o.akts }} / {{ akts_sinir }}</td>
+      <td>{% if o.cakisma %}<span class="rozet kirmizi">{{ o.cakisma }}</span>{% else %}<span class="rozet yesil">0</span>{% endif %}</td>
+      <td>{{ o.ders_sayisi }}</td><td>{{ o.ilgi_uyumu }}</td><td>{{ o.bos_gun }}</td>
+      <td>{{ o.en_yogun_dk // 60 }} sa {{ o.en_yogun_dk % 60 }} dk</td>
+      <td><b>{{ s.puan if s.puan is not none else '—' }}</b></td>
+      <td class="sag">{% if s.kimlik != 'mevcut' %}
+        {% if s.gecerli %}<form class="satir" method="post" action="/karsilastir/uygula/{{ s.kimlik }}"
+            onsubmit="return confirm('Bu alternatif asıl programınız olsun mu? Mevcut programınız alternatif olarak saklanır.')">
+          <button class="dugme kucuk ekle">Asıl program yap</button></form>{% endif %}
+        <form class="satir" method="post" action="/karsilastir/sil/{{ s.kimlik }}"><button class="dugme kucuk tehlike">Sil</button></form>
+      {% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  <p style="margin:14px 0 0">{{ aciklama }}</p>
+  <p style="font-size:12px;color:var(--soluk);margin:8px 0 0">Puan yalnızca geçerli programlara verilir:
+    {{ puan_ilgi }} × ilgi uyumu + {{ puan_bos }} × boş gün − en yoğun günün dakikası ÷ {{ puan_yuk }}.
+    Eşitlikte AKTS'si az olan öne geçer. Geçersiz: çakışma var, AKTS sınırı aşılıyor ya da aynı dersin iki şubesi seçili.</p>
+</div>
+
+<div class="iki-kolon">
+  <div class="kart"><h2>Yeni alternatif</h2><p class="alt">Şubeleri işaretle, bir ad ver. Asıl programın değişmez.</p>
+    <form method="post" action="/karsilastir/yeni">
+      <label>Alternatif adı</label><input name="ad" maxlength="40" placeholder="Ör. Cuma boş kalsın" required>
+      <div class="tablo-kap" style="max-height:320px;overflow:auto;margin-top:12px"><table>
+        <thead><tr><th></th><th>Ders</th><th>Gün / saat</th><th>AKTS</th></tr></thead>
+        <tbody>{% for k in katalog %}<tr>
+          <td><input type="checkbox" name="sube" value="{{ k.SubeId }}" style="width:auto"></td>
+          <td><span class="kod">{{ k.DersKodu }}</span>{% if k.Secmeli %} <span class="rozet mavi">Seçmeli</span>{% endif %}<span class="ikincil">{{ k.DersAdi }}</span></td>
+          <td>{{ k.Gun }} {{ k.Saat }}–{{ k.BitisSaati }}</td><td>{{ k.AKTS }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+      <button class="dugme dolu" style="margin-top:14px" {{ 'disabled' if alternatif_sayisi >= en_fazla }}>Alternatifi oluştur</button>
+    </form></div>
+  <div class="kart"><h2>Mevcut programı kopyala</h2>
+    <p class="alt">Mevcut programının bir kopyasını alternatif olarak sakla; sonra Ders Programım sayfasında değişiklik yapıp ikisini karşılaştır.</p>
+    <form method="post" action="/karsilastir/yeni"><input type="hidden" name="kaynak" value="mevcut">
+      <label>Kopyanın adı</label><input name="ad" maxlength="40" placeholder="Ör. İlk planım" required>
+      <button class="dugme" style="margin-top:14px" {{ 'disabled' if alternatif_sayisi >= en_fazla }}>Kopyala</button>
+    </form></div>
 </div>
 """

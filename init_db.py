@@ -127,7 +127,7 @@ def veritabanini_kur(yol=None):
     sema_guncelle(baglanti)
     ornek_veri_ekle(baglanti)
     baglanti.close()
-    print("Veritabanı ve tablolar başarıyla oluşturuldu, sahte veriler yüklendi!")
+    print("Veritabanı ve tablolar başarıyla oluşturuldu, örnek veriler yüklendi!")
 
 if __name__ == "__main__":
     veritabanini_kur()

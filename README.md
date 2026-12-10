@@ -131,3 +131,20 @@ Kurallar: boş veya çakışmalı program takvime aktarılamaz (K6 ile tutarlı)
 
 **Testler:** `python -m unittest discover tests -v` → 40 test (çakışma 8, takvim 9, öneri 12, entegrasyon 11). Testler gerçek API'lere gitmez; yanıtlar taklit edilir.
 **Belgeler:** `docs/AI_KULLANIM_GUNLUGU.md`, `docs/ILERLEME_RAPORU.md`, `docs/SOZLU_HAZIRLIK_H9_H10.md`
+
+## Hafta 11: İleri Modül — Program Karşılaştırma (v0.11.0)
+**Modül:** `backend/karsilastirma.py` (saf fonksiyonlar, veritabanından bağımsız) · **Sayfa:** `/karsilastir` (menüde **Karşılaştır**)
+
+**Veri modeli:** `AlternatifProgram` (Ogrenci 1─N) + `AlternatifDersleri` (AlternatifProgram N─N Sube). Asıl program (`Program`) değişmez;
+öğrenci en fazla 4 alternatif oluşturur (katalogdan şube işaretleyerek ya da mevcut programı kopyalayarak).
+
+**Karşılaştırma ölçütleri:** toplam AKTS · çakışma sayısı · ders sayısı · ilgi alanı uyumu · boş gün (Pzt–Cum) · en yoğun günün süresi.
+**En iyi program:** yalnızca geçerli programlar puanlanır: `3 × ilgi uyumu + 2 × boş gün − en yoğun gün (dk) ÷ 120`.
+En yüksek puanlı **★ En iyi** olarak işaretlenir; eşitlikte AKTS'si az olan öne geçer. Tablonun altında neden en iyi olduğu yazar.
+
+**İş kuralları:** P1 ad 1–40 karakter ve tekil · P2 en fazla 4 alternatif · P3 boş alternatif ve olmayan şube reddedilir ·
+P4 sahiplik kontrolü (başkasının alternatifi → 403) · P5 yalnızca geçerli (çakışmasız, AKTS ≤ 30, ders tekrarı yok) alternatif
+**Asıl program yap** ile uygulanır; eski program alternatif olarak saklanır, işlem tek transaction'dır.
+
+**Entegrasyon:** çakışma kontrolü `cakisma.program_cakismalari`, ilgi alanları Hafta 10 öneri profilinden, AKTS sınırı programla aynı sabitten gelir.
+**Testler:** 51 test (karşılaştırma 10 birim + 1 entegrasyon).

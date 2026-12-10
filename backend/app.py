@@ -14,11 +14,12 @@ from sema import sema_guncelle, ornek_veri_ekle, ALANLAR
 from db_manager import DB_PATH, baglanti_al
 from sayfalar import (KAMU_SABLON, KAMU_SON, ANA_SAYFA, GIRIS_SAYFASI, KAYIT_SAYFASI,
                       UYGULAMA_SABLON, UYGULAMA_SON, PANEL, DERSLER, CAKISMA_UYARISI, PAYLAS,
-                      KATALOG_YONETIMI, MESAJ_SAYFASI, TAKVIM, ONERI, AI_GUNLUGU)
+                      KATALOG_YONETIMI, MESAJ_SAYFASI, TAKVIM, ONERI, AI_GUNLUGU, KARSILASTIRMA)
 from cakisma import (GUNLER, zaman_araligi_dogrula, yeni_oturum_cakismalari,
                      program_cakismalari, dakikaya_cevir)
 import takvim
 import oneri
+import karsilastirma
 
 # -------------------------------------------------------------
 # ORTAM DEĞİŞKENLERİ (Hafta 7 - Canlı Dağıtım)
@@ -33,7 +34,7 @@ import oneri
 CANLI_ORTAM = os.environ.get("CANLI_ORTAM") == "1"
 
 # Anlamsal sürümleme (MAJOR.MINOR.PATCH) - Hafta 8: vize ara sürümü
-SURUM = "0.10.2"
+SURUM = "0.11.0"
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("GIZLI_ANAHTAR", "akillidersprogrami_gizli_anahtar")
@@ -304,6 +305,7 @@ def cikis():
 #   Kullanici 1 ── 1 Ogrenci    (Ogrenci.KullaniciId ile giriş hesabına bağlanır)
 #   Ogrenci 1 ── 1 Program      (her öğrencinin aktif dönem programı)
 #   Program N ── N Sube         (ProgramDersleri köprü tablosu ile)
+#   Ogrenci 1 ── N AlternatifProgram N ── N Sube   (Hafta 11, AlternatifDersleri ile)
 #
 # İş kuralları (program_ekle içinde sırasıyla uygulanır):
 #   K1. Şube gerçekten var olmalı (yoksa 404)
@@ -605,6 +607,8 @@ def katalog_yonetimi():
                 if kullanim:
                     hatalar.append(f"Bu şube {kullanim} öğrenci programında kullanılıyor, silinemez.")
                 else:
+                    # Alternatif programlar taslaktır: şube silinince oradan da çıkarılır
+                    conn.execute("DELETE FROM AlternatifDersleri WHERE SubeId = ?", (hedef,))
                     conn.execute("DELETE FROM Sube WHERE Id = ?", (hedef,))
             else:
                 sube_sayisi = conn.execute("SELECT COUNT(*) FROM Sube WHERE DersId = ?", (hedef,)).fetchone()[0]
@@ -770,6 +774,154 @@ def ai_gunlugu():
         LEFT JOIN Kullanici ON Kullanici.Id = AiGunlugu.KullaniciId
         ORDER BY AiGunlugu.Id DESC LIMIT 50""").fetchall()
     return sayfa(AI_GUNLUGU, baslik="AI Günlüğü", aktif="ai", kayitlar=kayitlar)
+
+
+# =============================================================
+# HAFTA 11: İleri Modül - Program Karşılaştırma (ayrıntılar: karsilastirma.py)
+# =============================================================
+# İş kuralları:
+#   P1. Alternatif adı 1-40 karakter ve öğrencinin alternatifleri arasında tekil olmalı
+#   P2. Bir öğrencinin en fazla EN_FAZLA_ALTERNATIF alternatifi olabilir
+#   P3. Seçilen şubeler gerçekten var olmalı; boş alternatif oluşturulamaz
+#   P4. Alternatifi yalnızca sahibi görebilir/silebilir/uygulayabilir (sahiplik kontrolü)
+#   P5. Yalnızca GEÇERLİ (çakışmasız, AKTS sınırında, ders tekrarsız) alternatif asıl program yapılabilir
+EN_FAZLA_ALTERNATIF = 4
+
+
+def alternatif_getir(conn, alternatif_id, ogrenci_id):
+    """P4: Alternatif bu öğrenciye ait değilse None döner (çağıran 403 verir)."""
+    return conn.execute("SELECT * FROM AlternatifProgram WHERE Id = ? AND OgrenciId = ?",
+                        (alternatif_id, ogrenci_id)).fetchone()
+
+
+def alternatif_oturumlari(conn, alternatif_id):
+    satirlar = conn.execute(
+        SUBE_SORGUSU + " JOIN AlternatifDersleri ON AlternatifDersleri.SubeId = Sube.Id "
+        "WHERE AlternatifDersleri.AlternatifId = ? ORDER BY Ders.DersKodu", (alternatif_id,)).fetchall()
+    return [karsilastirma.oturum_hazirla(s) for s in satirlar]
+
+
+@app.route('/karsilastir')
+@giris_gerekli
+def karsilastir_sayfasi():
+    conn = db_baglantisi()
+    program = program_getir_veya_olustur(conn, session['kullanici_id'])
+    ogrenci_id = program["OgrenciId"]
+    profil = ogrenci_profili(conn, ogrenci_id)
+
+    adaylar = [{"kimlik": "mevcut", "ad": "Mevcut programım",
+                "oturumlar": [karsilastirma.oturum_hazirla(s) for s in program_dersleri(conn, program["Id"])]}]
+    alternatifler = conn.execute("SELECT * FROM AlternatifProgram WHERE OgrenciId = ? ORDER BY Id",
+                                 (ogrenci_id,)).fetchall()
+    for a in alternatifler:
+        adaylar.append({"kimlik": a["Id"], "ad": a["Ad"], "oturumlar": alternatif_oturumlari(conn, a["Id"])})
+    katalog = conn.execute(SUBE_SORGUSU + " ORDER BY Ders.DersKodu, Sube.Gun").fetchall()
+    conn.close()
+
+    sonuc = karsilastirma.karsilastir(adaylar, profil["ilgi_alanlari"], AKTS_UST_SINIR)
+    return sayfa(KARSILASTIRMA, baslik="Program Karşılaştırma", aktif="karsilastir", sonuc=sonuc,
+                 aciklama=karsilastirma.en_iyi_aciklamasi(sonuc), katalog=katalog,
+                 ilgiler=profil["ilgi_alanlari"], alternatif_sayisi=len(alternatifler),
+                 en_fazla=EN_FAZLA_ALTERNATIF, akts_sinir=AKTS_UST_SINIR,
+                 puan_ilgi=karsilastirma.PUAN_ILGI, puan_bos=karsilastirma.PUAN_BOS_GUN,
+                 puan_yuk=karsilastirma.PUAN_YUK_PAYI)
+
+
+@app.route('/karsilastir/yeni', methods=['POST'])
+@giris_gerekli
+def alternatif_olustur():
+    conn = db_baglantisi()
+    program = program_getir_veya_olustur(conn, session['kullanici_id'])
+    ogrenci_id = program["OgrenciId"]
+    ad = (request.form.get('ad') or "").strip()
+    sube_ids = sorted({int(x) for x in request.form.getlist('sube') if x.isdigit()})
+    kopya = request.form.get('kaynak') == 'mevcut'
+    if kopya:   # Mevcut programı alternatif olarak kopyala (üzerinde değişiklik denemek için)
+        sube_ids = [s["SubeId"] for s in program_dersleri(conn, program["Id"])]
+
+    hata = None
+    sayi = conn.execute("SELECT COUNT(*) FROM AlternatifProgram WHERE OgrenciId = ?", (ogrenci_id,)).fetchone()[0]
+    if not 1 <= len(ad) <= 40:                                                   # P1
+        hata = "Alternatif adı 1-40 karakter olmalı."
+    elif conn.execute("SELECT 1 FROM AlternatifProgram WHERE OgrenciId = ? AND Ad = ?", (ogrenci_id, ad)).fetchone():
+        hata = f"'{ad}' adında bir alternatifiniz zaten var."
+    elif sayi >= EN_FAZLA_ALTERNATIF:                                            # P2
+        hata = f"En fazla {EN_FAZLA_ALTERNATIF} alternatif oluşturabilirsiniz. Önce birini silin."
+    elif not sube_ids:                                                           # P3
+        hata = "Alternatife en az bir şube seçin." if not kopya else "Mevcut programınız boş, kopyalanacak ders yok."
+    else:
+        var_olan = {r[0] for r in conn.execute(
+            f"SELECT Id FROM Sube WHERE Id IN ({','.join('?' * len(sube_ids))})", sube_ids)}
+        if var_olan != set(sube_ids):
+            hata = "Seçilen şubelerden biri artık katalogda yok."
+    if hata:
+        conn.close()
+        flash(hata, "hata")
+        return redirect(url_for('karsilastir_sayfasi'))
+
+    alt_id = conn.execute("INSERT INTO AlternatifProgram (OgrenciId, Ad) VALUES (?, ?)", (ogrenci_id, ad)).lastrowid
+    conn.executemany("INSERT INTO AlternatifDersleri (AlternatifId, SubeId) VALUES (?, ?)",
+                     [(alt_id, sid) for sid in sube_ids])
+    conn.commit()
+    conn.close()
+    flash(f"'{ad}' alternatifi oluşturuldu ({len(sube_ids)} şube).", "basari")
+    return redirect(url_for('karsilastir_sayfasi'))
+
+
+@app.route('/karsilastir/sil/<int:alternatif_id>', methods=['POST'])
+@giris_gerekli
+def alternatif_sil(alternatif_id):
+    conn = db_baglantisi()
+    ogrenci_id = ogrenci_id_bul(conn, session['kullanici_id'])
+    alt = alternatif_getir(conn, alternatif_id, ogrenci_id)
+    if not alt:                                                                  # P4
+        conn.close()
+        abort(403)
+    conn.execute("DELETE FROM AlternatifDersleri WHERE AlternatifId = ?", (alternatif_id,))
+    conn.execute("DELETE FROM AlternatifProgram WHERE Id = ?", (alternatif_id,))
+    conn.commit()
+    conn.close()
+    flash(f"'{alt['Ad']}' silindi.", "basari")
+    return redirect(url_for('karsilastir_sayfasi'))
+
+
+@app.route('/karsilastir/uygula/<int:alternatif_id>', methods=['POST'])
+@giris_gerekli
+def alternatif_uygula(alternatif_id):
+    """Alternatifi asıl program yapar. Eski asıl program kaybolmasın diye önce alternatif olarak saklanır."""
+    conn = db_baglantisi()
+    program = program_getir_veya_olustur(conn, session['kullanici_id'])
+    alt = alternatif_getir(conn, alternatif_id, program["OgrenciId"])
+    if not alt:                                                                  # P4
+        conn.close()
+        abort(403)
+    oturumlar = alternatif_oturumlari(conn, alternatif_id)
+    hatalar = karsilastirma.gecerlilik_hatalari(
+        oturumlar, karsilastirma.olcutleri_hesapla(oturumlar, akts_sinir=AKTS_UST_SINIR))
+    if hatalar:                                                                  # P5
+        conn.close()
+        flash(f"'{alt['Ad']}' asıl program yapılamaz: " + " ".join(hatalar), "hata")
+        return redirect(url_for('karsilastir_sayfasi'))
+
+    eski = [s["SubeId"] for s in program_dersleri(conn, program["Id"])]
+    with conn:   # tek işlem (transaction): yarıda kalırsa hiçbiri uygulanmaz
+        # Alternatif asıl programa taşınır; eski asıl program aynı satıra alternatif olarak yazılır (yer değiştirme)
+        conn.execute("DELETE FROM ProgramDersleri WHERE ProgramId = ?", (program["Id"],))
+        conn.executemany("INSERT INTO ProgramDersleri (ProgramId, SubeId) VALUES (?, ?)",
+                         [(program["Id"], o["SubeId"]) for o in oturumlar])
+        conn.execute("UPDATE Program SET Kaydedildi = 0 WHERE Id = ?", (program["Id"],))
+        conn.execute("DELETE FROM AlternatifDersleri WHERE AlternatifId = ?", (alternatif_id,))
+        if eski:
+            conn.executemany("INSERT INTO AlternatifDersleri (AlternatifId, SubeId) VALUES (?, ?)",
+                             [(alternatif_id, sid) for sid in eski])
+            conn.execute("UPDATE AlternatifProgram SET Ad = ? WHERE Id = ?",
+                         (f"Önceki program #{alternatif_id}"[:40], alternatif_id))
+        else:
+            conn.execute("DELETE FROM AlternatifProgram WHERE Id = ?", (alternatif_id,))
+    conn.close()
+    flash(f"'{alt['Ad']}' asıl programınız oldu. Önceki programınız alternatif olarak saklandı. "
+          "Ders Programım sayfasından kaydetmeyi unutmayın.", "basari")
+    return redirect(url_for('karsilastir_sayfasi'))
 
 
 if __name__ == "__main__":

@@ -203,5 +203,45 @@ class EntegrasyonTestleri(unittest.TestCase):
         conn.close()
 
 
+    # ---- Hafta 11: Program karşılaştırma modülü (oluştur, karşılaştır, asıl program yap, sahiplik)
+    def test_program_karsilastirma_akisi(self):
+        self.yeni_ogrenci("kerem")
+        bil_pzt, mat_pzt = self.sube_id("BIL101", "Pazartesi"), self.sube_id("MAT101", "Pazartesi")
+        fiz_per, ing = self.sube_id("FIZ101", "Perşembe"), self.sube_id("ING101", "Pazartesi")
+        self.c.post(f"/program/ekle/{bil_pzt}")
+
+        # Geçerli alternatif + çakışmalı alternatif
+        self.c.post("/karsilastir/yeni", data={"ad": "Plan B", "sube": [str(fiz_per), str(ing)]})
+        self.c.post("/karsilastir/yeni", data={"ad": "Çakışan", "sube": [str(bil_pzt), str(mat_pzt)]})
+        sayfa = metin(self.c.get("/karsilastir"))
+        self.assertIn("Plan B", sayfa)
+        self.assertIn("Geçersiz", sayfa)
+        self.assertIn("En iyi", sayfa)
+
+        # P1: aynı ad ikinci kez kullanılamaz; P3: boş alternatif olmaz
+        self.assertIn("zaten var", metin(self.c.post("/karsilastir/yeni", data={"ad": "Plan B", "sube": [str(ing)]},
+                                                     follow_redirects=True)))
+        self.assertIn("en az bir şube", metin(self.c.post("/karsilastir/yeni", data={"ad": "Boş"}, follow_redirects=True)))
+
+        with uygulama.app.app_context():
+            conn = uygulama.db_baglantisi()
+            ids = {r["Ad"]: r["Id"] for r in conn.execute("SELECT Id, Ad FROM AlternatifProgram")}
+        # P5: çakışmalı alternatif asıl program yapılamaz
+        r = self.c.post(f"/karsilastir/uygula/{ids['Çakışan']}", follow_redirects=True)
+        self.assertIn("asıl program yapılamaz", metin(r))
+        # Geçerli alternatif uygulanır; eski program alternatif olarak saklanır
+        self.c.post(f"/karsilastir/uygula/{ids['Plan B']}")
+        ders = metin(self.c.get("/dersler"))
+        self.assertIn("FIZ101", ders)
+        self.assertIn("Önceki program", metin(self.c.get("/karsilastir")))
+
+        # P4: başka öğrenci bu alternatifi silemez / uygulayamaz
+        diger = uygulama.app.test_client()
+        diger.post("/kayit", data={"kullanici_adi": "zeynep", "eposta": "zeynep@ornek.test", "parola": "gizli123"})
+        self.giris("zeynep", "gizli123", diger)
+        self.assertEqual(diger.post(f"/karsilastir/sil/{ids['Çakışan']}").status_code, 403)
+        self.assertEqual(diger.post(f"/karsilastir/uygula/{ids['Plan B']}").status_code, 403)
+
+
 if __name__ == "__main__":
     unittest.main()

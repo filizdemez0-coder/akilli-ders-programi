@@ -8,6 +8,9 @@ erDiagram
     KULLANICI ||--o{ AI_GUNLUGU : "istek yapar"
     PROGRAM ||--o{ PROGRAM_DERSLERI : "secilir"
     SUBE ||--o{ PROGRAM_DERSLERI : "baglanir"
+    OGRENCI ||--o{ ALTERNATIF_PROGRAM : "alternatif"
+    ALTERNATIF_PROGRAM ||--o{ ALTERNATIF_DERSLERI : "icerir"
+    SUBE ||--o{ ALTERNATIF_DERSLERI : "baglanir"
     KULLANICI {
         int Id PK
         string KullaniciAdi UK
@@ -77,4 +80,15 @@ erDiagram
     AYAR {
         string Anahtar PK
         string Deger
+    }
+    ALTERNATIF_PROGRAM {
+        int Id PK
+        int OgrenciId FK
+        string Ad
+        string Olusturma
+    }
+    ALTERNATIF_DERSLERI {
+        int Id PK
+        int AlternatifId FK
+        int SubeId FK
     }

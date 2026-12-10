@@ -11,6 +11,19 @@ Uygulamanın çalışan sürümü `/saglik` adresinde ve sayfa altında görün�
 
 ---
 
+## [0.11.0] — 2026-12-10 · İleri modül: Program karşılaştırma
+- Yeni sayfa **Karşılaştır** (`/karsilastir`): öğrenci mevcut programını en fazla 4 alternatif programla yan yana karşılaştırır.
+- Alternatif program modeli: `AlternatifProgram` (Ogrenci 1─N) ve `AlternatifDersleri` (AlternatifProgram N─N Sube) tabloları.
+  Asıl program değişmez; alternatif katalogdan şube işaretlenerek ya da mevcut program kopyalanarak oluşturulur.
+- Karşılaştırma ölçütleri (`backend/karsilastirma.py`): toplam AKTS, çakışma sayısı, ders sayısı, ilgi alanı uyumu, boş gün,
+  en yoğun günün süresi. Puan = 3 × ilgi uyumu + 2 × boş gün − en yoğun gün (dk) ÷ 120; en yüksek puanlı geçerli program
+  **★ En iyi** olarak işaretlenir ve nedeni yazılır.
+- İş kuralları: çakışmalı, AKTS sınırını aşan, aynı dersin iki şubesini içeren ya da boş program geçersizdir ve puanlanmaz;
+  ad 1–40 karakter ve tekil; yalnızca sahibi görebilir/silebilir/uygulayabilir (403); yalnızca geçerli alternatif
+  **asıl program yap** ile uygulanır, eski program kaybolmasın diye alternatif olarak saklanır (tek işlemde).
+- Yönetici şube silince şube alternatiflerden de çıkarılır.
+- 10 birim + 1 entegrasyon testi (toplam 51).
+
 ## [0.10.2] — 2026-11-20 · Gemini: yedek model ve hata ayrıntısı
 - Canlıda `gemini-3.8-flash` ücretsiz katmanda art arda HTTP 503 (yoğun) ve zaman aşımı verdi → modeller sırayla deneniyor:
   birincisi 503/429/404/zaman aşımı verirse daha hafif `gemini-3.5-flash-lite` (ücretsiz) çağrılıyor. Anahtar hatası gibi

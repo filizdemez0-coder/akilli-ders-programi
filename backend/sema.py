@@ -12,6 +12,8 @@ Hafta 10: Ders.Secmeli, Ders.Alan                    -> Seçmeli ders önerisi
           Ogrenci.IlgiAlanlari, AlanBasarisi tablosu -> Öğrencinin tercih/başarı verisi
           AiGunlugu tablosu                          -> Yapay zekâ istem/çıktı günlüğü
           Ayar tablosu (OrnekVeriSurumu)             -> Örnek veriler yalnızca bir kez eklenir
+Hafta 11: AlternatifProgram, AlternatifDersleri     -> Program karşılaştırma modülü
+          (Ogrenci 1 ── N AlternatifProgram N ── N Sube)
 """
 
 # Seçmeli ders önerisinde kullanılan ilgi alanları (sabit liste: öğrenci serbest metin girmez)
@@ -83,6 +85,24 @@ def sema_guncelle(conn):
             Aciklama TEXT
         )""")
     conn.execute("CREATE TABLE IF NOT EXISTS Ayar (Anahtar TEXT PRIMARY KEY, Deger TEXT NOT NULL)")
+
+    # Hafta 11: Alternatif programlar (karşılaştırma modülü). Asıl program (Program tablosu)
+    # değişmez; alternatifler ayrı tutulur, öğrenci beğendiğini "asıl program yap" ile uygular.
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS AlternatifProgram (
+            Id INTEGER PRIMARY KEY AUTOINCREMENT,
+            OgrenciId INTEGER NOT NULL REFERENCES Ogrenci(Id),
+            Ad TEXT NOT NULL CHECK (length(Ad) BETWEEN 1 AND 40),
+            Olusturma TEXT NOT NULL DEFAULT (datetime('now')),
+            UNIQUE (OgrenciId, Ad)
+        )""")
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS AlternatifDersleri (
+            Id INTEGER PRIMARY KEY AUTOINCREMENT,
+            AlternatifId INTEGER NOT NULL REFERENCES AlternatifProgram(Id) ON DELETE CASCADE,
+            SubeId INTEGER NOT NULL REFERENCES Sube(Id) ON DELETE CASCADE,
+            UNIQUE (AlternatifId, SubeId)
+        )""")
     conn.commit()
 
 
