@@ -27,6 +27,7 @@ Bu belge iki ayrı şeyi kaydeder:
 | 10 (20.11.2026) | Claude Code (Claude Opus 5.5) | Öneri modelinin ücretsiz Gemini'ye taşınması | Claude API'ye kredi yüklenemedi; ücretsiz sağlayıcıya geçiş, ardından canlıdaki 503/zaman aşımı sorunu | Google AI Studio anahtarı Render'a `GEMINI_API_KEY` olarak girildi; `/yonetici/ai-gunlugu`'nda istek ve Google hata metinleri görüldü; yedek model eklendi; 40 test geçti. Commit: `5cf3ef9`, `1c90fd0` |
 | 11 (10.12.2026) | Claude Code (Claude Opus 5.5) | Program karşılaştırma modülü | Ders paketinin Hafta 11 tablosu verilip alternatif program modeli, karşılaştırma ölçütleri ve en iyi programın işaretlenmesi istendi | Puan formülü elle hesaplanan örnekle karşılaştırıldı (`docs/SOZLU_HAZIRLIK_H11.md`); 51 test geçti; GitHub sürümü sıfırdan indirilip test edildi; canlıda "sürüm 0.11.0" görüldü. Commit: `1476044`, etiket `v0.11.0` |
 | 11 (10.12.2026) | Claude (sohbet) | Eksik kontrolü ve belgeler | "Bilgisayarıma bak, eksik varsa kontrol et", "eksiklerimi sen yap" | Kök klasördeki 7 kopya dosya silindi; Hafta 9–10 Word raporlarında "Claude API" yazan yerler Gemini'ye göre düzeltildi ve boşluklar dolduruldu; Hafta 11 raporları ve sözlü hazırlık hazırlandı. Takvimdeki "anahtar geçersiz" uyarısının nedeni (Calendarific'te anahtarın yenilenmesi) bulundu; anahtarı yapay zekâ değil öğrenci girer |
+| 12 (11.12.2026) | Claude Code (Claude Opus 5.5) | Ders yükü ve ilerleme raporu | Ders paketinin Hafta 12 tablosu verilip kredi/yük hesabı, ilerleme göstergesi, grafik ve bildirim istendi | İş yükü formülü (AKTS × 25 ÷ 14) ve GNO elle hesaplanan örneklerle karşılaştırıldı (`docs/SOZLU_HAZIRLIK_H12.md`); hatalı not/AKTS girişi denendi ve reddedildiği görüldü; 63 test geçti. Özet metni yapay zekâyla değil, sayılardan kodla üretiliyor |
 
 ### 20.11.2026 oturumunda yapay zekânın önerdiği ve kabul edilen değişiklikler
 - Örnek verilerin her açılışta geri gelmesi hatası → `Ayar.OrnekVeriSurumu` ile tek seferlik ekleme.
@@ -38,6 +39,12 @@ Bu belge iki ayrı şeyi kaydeder:
 - `backend/karsilastirma.py`, `AlternatifProgram` / `AlternatifDersleri` tabloları, `/karsilastir` sayfası, 11 test.
 - Yönetici şube silince şubenin alternatiflerden de çıkarılması; `init_db.py` çıktısındaki "sahte veriler" ifadesi "örnek veriler" yapıldı.
 - Karşılaştırma için yapay zekâ çağrısı **kullanılmadı**: açık bir formül her seferinde aynı ve açıklanabilir sonuç verir.
+
+### 11.12.2026 (Hafta 12) oturumunda kabul edilen değişiklikler
+- `backend/rapor.py`, `TamamlananDers` tablosu, `/rapor` sayfası (SVG grafik), `/rapor.csv`, 12 test.
+- Ders paketinde yapay zekâ "özet metni ve görselleştirme seçenekleri" için önerildi: grafik türü (günlük yük için çubuk grafik,
+  ilerleme için yığılmış çubuk) ve özet cümlesinin kalıbı yapay zekâyla tartışıldı; özet metni çalışma anında **kodla** üretiliyor
+  (aynı veriye her zaman aynı metin, yanlış sayı uydurma riski yok).
 
 ### Bilerek kabul edilmeyen / sonraya bırakılanlar
 - CSRF belirteci, `/cikis`'in POST'a çevrilmesi, ekleme sırasında yarış durumu (transaction): ayrı bir güvenlik iterasyonuna bırakıldı.

@@ -9,6 +9,7 @@ erDiagram
     PROGRAM ||--o{ PROGRAM_DERSLERI : "secilir"
     SUBE ||--o{ PROGRAM_DERSLERI : "baglanir"
     OGRENCI ||--o{ ALTERNATIF_PROGRAM : "alternatif"
+    OGRENCI ||--o{ TAMAMLANAN_DERS : "tamamladi"
     ALTERNATIF_PROGRAM ||--o{ ALTERNATIF_DERSLERI : "icerir"
     SUBE ||--o{ ALTERNATIF_DERSLERI : "baglanir"
     KULLANICI {
@@ -91,4 +92,13 @@ erDiagram
         int Id PK
         int AlternatifId FK
         int SubeId FK
+    }
+    TAMAMLANAN_DERS {
+        int Id PK
+        int OgrenciId FK
+        string DersKodu
+        string DersAdi
+        int AKTS
+        string HarfNotu
+        string Donem
     }

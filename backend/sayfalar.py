@@ -286,6 +286,7 @@ form.satir{display:inline}
 .bildirim.hata{background:var(--uyari-acik);color:#8f2b18}
 .bildirim.uyari{background:var(--sari-acik);color:#7a4d00}
 .bildirim.basari{background:var(--yesil-acik);color:#145c3c}
+.bildirim.bilgi{background:var(--vurgu-acik);color:#1f348f}
 .bildirim ul{margin:6px 0 0;padding-left:18px}
 
 /* İstatistikler */
@@ -358,6 +359,7 @@ input:focus,select:focus{outline:none;border-color:var(--vurgu);box-shadow:0 0 0
     <a href="/dersler" class="{{ 'aktif' if aktif == 'dersler' }}">Ders Programım</a>
     <a href="/oneri" class="{{ 'aktif' if aktif == 'oneri' }}">Seçmeli Önerisi</a>
     <a href="/karsilastir" class="{{ 'aktif' if aktif == 'karsilastir' }}">Karşılaştır</a>
+    <a href="/rapor" class="{{ 'aktif' if aktif == 'rapor' }}">Rapor</a>
     <a href="/takvim" class="{{ 'aktif' if aktif == 'takvim' }}">Takvim</a>
     {% if session.get('rol') == 'yonetici' %}<a href="/yonetici/katalog" class="{{ 'aktif' if aktif == 'katalog' }}">Katalog Yönetimi</a>
     <a href="/yonetici/ai-gunlugu" class="{{ 'aktif' if aktif == 'ai' }}">AI Günlüğü</a>{% endif %}
@@ -834,5 +836,96 @@ KARSILASTIRMA = """
       <label>Kopyanın adı</label><input name="ad" maxlength="40" placeholder="Ör. İlk planım" required>
       <button class="dugme" style="margin-top:14px" {{ 'disabled' if alternatif_sayisi >= en_fazla }}>Kopyala</button>
     </form></div>
+</div>
+"""
+
+
+# =====================================================================
+# HAFTA 12: Ders yükü ve ilerleme raporu
+# =====================================================================
+RAPOR = """
+<div class="sayfa-bas">
+  <div><h1>Ders yükü ve ilerleme raporu</h1><p>{{ aktif_donem }} dönemi · Ders Programım sayfasındaki dersleriniz ve tamamlanan dersleriniz</p></div>
+  <a class="dugme" href="/rapor.csv">⬇ CSV olarak indir</a>
+</div>
+
+<div class="kart" style="border-color:var(--vurgu)"><p style="margin:0">{{ ozet }}</p></div>
+
+<div class="istatistik">
+  <div><small>Bu dönem AKTS</small><b style="{{ 'color:var(--uyari)' if yuk.akts > akts_sinir }}">{{ yuk.akts }} / {{ akts_sinir }}</b>
+    <div class="cubuk"><i style="width:{{ [yuk.akts * 100 // akts_sinir, 100]|min }}%;{{ 'background:var(--uyari)' if yuk.akts > akts_sinir }}"></i></div></div>
+  <div><small>Haftalık ders saati</small><b>{{ yuk.haftalik_ders_saati }} sa</b></div>
+  <div><small>Tahmini iş yükü</small><b>{{ yuk.is_yuku_saat }} sa/hafta</b></div>
+  <div><small>Mezuniyet</small><b>%{{ ilerleme.yuzde }}</b>
+    <div class="cubuk"><i style="width:{{ ilerleme.yuzde }}%"></i></div></div>
+</div>
+
+<div class="iki-kolon">
+  <div class="kart"><h2>Günlük ders yükü</h2><p class="alt">Kırmızı çizgi: 6 saat (yoğun gün sınırı)</p>
+    {% set W = 64 %}{% set H = 180 %}{% set n = yuk.gun_dk|length %}
+    <svg viewBox="0 0 {{ n * W + 40 }} {{ H + 50 }}" style="width:100%;height:auto" role="img"
+         aria-label="Günlük ders yükü grafiği">
+      {% for s in [0, 2, 4, 6, 8] if s * 60 <= olcek %}{% set y = H + 10 - (s * 60 * H / olcek) %}
+        <line x1="34" x2="{{ n * W + 40 }}" y1="{{ y }}" y2="{{ y }}" stroke="var(--cizgi)" stroke-width="1"/>
+        <text x="28" y="{{ y + 4 }}" font-size="11" text-anchor="end" fill="var(--soluk)">{{ s }}sa</text>{% endfor %}
+      {% set yy = H + 10 - (yogun_dk * H / olcek) %}
+      <line x1="34" x2="{{ n * W + 40 }}" y1="{{ yy }}" y2="{{ yy }}" stroke="var(--uyari)" stroke-dasharray="4 4" stroke-width="1.5"/>
+      {% for g, dk in yuk.gun_dk.items() %}{% set h = dk * H / olcek %}{% set x = 44 + loop.index0 * W %}
+        <rect x="{{ x }}" y="{{ H + 10 - h }}" width="{{ W - 18 }}" height="{{ h }}" rx="4"
+              fill="{{ 'var(--uyari)' if dk > yogun_dk else 'var(--vurgu)' }}"><title>{{ g }}: {{ dk // 60 }} sa {{ dk % 60 }} dk</title></rect>
+        <text x="{{ x + (W - 18) / 2 }}" y="{{ H + 10 - h - 6 }}" font-size="11" text-anchor="middle" fill="var(--murekkep)">{{ '%.1f'|format(dk / 60) if dk else '' }}</text>
+        <text x="{{ x + (W - 18) / 2 }}" y="{{ H + 30 }}" font-size="12" text-anchor="middle" fill="var(--soluk)">{{ g[:3] }}</text>
+      {% endfor %}
+    </svg>
+    <table style="margin-top:8px"><tbody>
+      <tr><td>En yoğun gün</td><td class="sag"><b>{{ yuk.en_yogun_gun or '—' }}</b>{% if yuk.en_yogun_dk %} ({{ yuk.en_yogun_dk // 60 }} sa {{ yuk.en_yogun_dk % 60 }} dk){% endif %}</td></tr>
+      <tr><td>Boş günler</td><td class="sag">{{ yuk.bos_gunler|join(', ') or 'Yok' }}</td></tr>
+      <tr><td>En yoğun − en hafif gün farkı</td><td class="sag">{{ yuk.denge_farki_dk // 60 }} sa {{ yuk.denge_farki_dk % 60 }} dk</td></tr>
+      <tr><td>Kredi / ders sayısı</td><td class="sag">{{ yuk.kredi }} kredi · {{ yuk.ders_sayisi }} ders</td></tr>
+    </tbody></table>
+    <p style="font-size:12px;color:var(--soluk);margin:10px 0 0">Tahmini iş yükü = AKTS × 25 saat ÷ 14 hafta (1 AKTS ≈ 25 saat ders + kendi çalışma).</p>
+  </div>
+
+  <div>
+    <div class="kart"><h2>Bildirimler</h2>
+      {% for tur, metin in bildirimler %}<div class="bildirim {{ tur }}" style="margin:8px 0 0">{{ metin }}</div>{% endfor %}
+    </div>
+    <div class="kart"><h2>Mezuniyet ilerlemesi</h2>
+      <p class="alt">{{ ilerleme.gecilen_akts }} / {{ ilerleme.mezuniyet_akts }} AKTS · kalan {{ ilerleme.kalan_akts }} AKTS ·
+        GNO {{ ilerleme.gno if ilerleme.gno is not none else '—' }}</p>
+      <div style="display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--cizgi)" role="img"
+           aria-label="Mezuniyet ilerlemesi: yüzde {{ ilerleme.yuzde }} tamamlandı, bu dönemle yüzde {{ ilerleme.planli_yuzde }}">
+        <div style="width:{{ ilerleme.yuzde }}%;background:var(--yesil)" title="Tamamlanan"></div>
+        <div style="width:{{ ilerleme.planli_yuzde - ilerleme.yuzde }}%;background:var(--vurgu);opacity:.45" title="Bu dönem"></div>
+      </div>
+      <p style="font-size:13px;margin:8px 0 0"><span style="color:var(--yesil)">■</span> Tamamlanan %{{ ilerleme.yuzde }}
+        &nbsp; <span style="color:var(--vurgu);opacity:.6">■</span> Bu dönemle %{{ ilerleme.planli_yuzde }}
+        {% if ilerleme.tahmini_donem %}&nbsp;· yaklaşık {{ ilerleme.tahmini_donem }} dönem kaldı{% endif %}</p>
+      {% if donemler %}<table style="margin-top:10px"><thead><tr><th>Dönem</th><th>Ders</th><th>AKTS</th></tr></thead><tbody>
+        {% for d in donemler %}<tr><td>{{ d.Donem }}</td><td>{{ d.Ders }}</td><td>{{ d.AKTS }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="kart"><div class="kart-bas"><h2>Tamamlanan dersler</h2><span class="ikincil">Geçmiş dönemlerde aldığınız dersler (tekrar alınan derste son not sayılır)</span></div>
+  <form method="post" action="/rapor/ders-ekle" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;align-items:end">
+    <div><label>Ders kodu</label><input name="kod" maxlength="12" required placeholder="BIL101"></div>
+    <div><label>Ders adı</label><input name="ad" maxlength="80" placeholder="Katalogdaysa otomatik"></div>
+    <div><label>AKTS</label><input name="akts" type="number" min="1" max="30" placeholder="5"></div>
+    <div><label>Harf notu</label><select name="harf">{% for n in notlar %}<option>{{ n }}</option>{% endfor %}</select></div>
+    <div><label>Dönem</label><input name="donem" maxlength="20" required placeholder="2025-Güz"></div>
+    <button class="dugme dolu">Ekle</button>
+  </form>
+  {% if tamamlananlar %}<div class="tablo-kap" style="margin-top:14px"><table>
+    <thead><tr><th>Dönem</th><th>Ders</th><th>AKTS</th><th>Not</th><th></th></tr></thead><tbody>
+    {% set disari = ilerleme.dikkate_alinmayan|map(attribute='Id')|list %}
+    {% for k in tamamlananlar %}<tr style="{{ 'opacity:.5' if k.Id in disari }}">
+      <td>{{ k.Donem }}</td><td><span class="kod">{{ k.DersKodu }}</span><span class="ikincil">{{ k.DersAdi }}</span></td>
+      <td>{{ k.AKTS }}</td>
+      <td>{% if k.HarfNotu in ['FD','FF','DZ'] %}<span class="rozet kirmizi">{{ k.HarfNotu }}</span>{% else %}<span class="rozet yesil">{{ k.HarfNotu }}</span>{% endif %}
+        {% if k.Id in disari %}<span class="ikincil">sayılmadı (tekrar alındı)</span>{% endif %}</td>
+      <td class="sag"><form class="satir" method="post" action="/rapor/ders-sil/{{ k.Id }}"><button class="dugme kucuk tehlike">Sil</button></form></td>
+    </tr>{% endfor %}</tbody></table></div>
+  {% else %}<p class="alt" style="margin-top:12px">Henüz tamamlanan ders girmediniz; mezuniyet ilerlemesi 0 görünür.</p>{% endif %}
 </div>
 """

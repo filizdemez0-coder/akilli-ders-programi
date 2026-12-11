@@ -148,3 +148,20 @@ P4 sahiplik kontrolü (başkasının alternatifi → 403) · P5 yalnızca geçer
 
 **Entegrasyon:** çakışma kontrolü `cakisma.program_cakismalari`, ilgi alanları Hafta 10 öneri profilinden, AKTS sınırı programla aynı sabitten gelir.
 **Testler:** 51 test (karşılaştırma 10 birim + 1 entegrasyon). **Sözlü hazırlık:** `docs/SOZLU_HAZIRLIK_H11.md`
+
+## Hafta 12: Raporlama — Ders Yükü ve İlerleme Raporu (v0.12.0)
+**Modül:** `backend/rapor.py` (saf fonksiyonlar) · **Sayfa:** `/rapor` (menüde **Rapor**) · **Dışa aktarma:** `/rapor.csv`
+
+| Metrik | Hesap | Neden |
+|---|---|---|
+| Bu dönem AKTS | Programdaki derslerin AKTS toplamı (her ders bir kez) | 30 AKTS sınırı |
+| Haftalık ders saati | Tüm şubelerin süreleri toplamı ÷ 60 | Sınıfta geçen süre |
+| Tahmini iş yükü | AKTS × 25 saat ÷ 14 hafta | Bologna: 1 AKTS ≈ 25 saat emek (ders + kendi çalışma) |
+| Günlük yük / en yoğun gün | Gün bazında dakika toplamı | 6 saati aşan gün "yoğun" |
+| Mezuniyet ilerlemesi | Geçilen AKTS ÷ 120 | Önlisans: 4 dönem × 30 AKTS |
+| GNO | Σ(not katsayısı × AKTS) ÷ Σ AKTS | 4'lük sistem |
+
+**Veri:** `TamamlananDers` (Ogrenci 1─N): öğrenci geçmiş derslerini girer. Tekrar alınan derste son not sayılır; FD/FF/DZ geçilmiş
+sayılmaz. Katalogdaki derste AKTS katalogdan alınır. Hatalı veri (AKTS 0, geçersiz not, boş dönem) kaydedilmeden reddedilir.
+**Bildirimler:** AKTS sınırı, çakışma, yoğun gün, dengesiz hafta, kaydedilmemiş program, düşük GNO, kalınan ders.
+**Testler:** 63 test (rapor 11 birim + 1 entegrasyon). **Sözlü hazırlık:** `docs/SOZLU_HAZIRLIK_H12.md`

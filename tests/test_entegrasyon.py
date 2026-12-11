@@ -243,5 +243,41 @@ class EntegrasyonTestleri(unittest.TestCase):
         self.assertEqual(diger.post(f"/karsilastir/uygula/{ids['Plan B']}").status_code, 403)
 
 
+    # ---- Hafta 12: Ders yükü ve ilerleme raporu (ekle, yanlış veri, tekrar, CSV, sahiplik)
+    def test_ders_yuku_ve_ilerleme_raporu(self):
+        self.yeni_ogrenci("defne")
+        self.c.post(f"/program/ekle/{self.sube_id('BIL101', 'Pazartesi')}")
+        sayfa = metin(self.c.get("/rapor"))
+        self.assertIn("Günlük ders yükü", sayfa)
+        self.assertIn("Programınız kaydedilmemiş", sayfa)
+
+        self.c.post("/rapor/ders-ekle", data={"kod": "TAR101", "ad": "Tarih", "akts": "4", "harf": "BB", "donem": "2025-Güz"})
+        # Katalogdaki ders: AKTS katalogdan alınır, formdaki yanlış değer kullanılmaz
+        self.c.post("/rapor/ders-ekle", data={"kod": "mat101", "akts": "29", "harf": "FF", "donem": "2025-Güz"})
+        r = metin(self.c.post("/rapor/ders-ekle", data={"kod": "XYZ1", "akts": "0", "harf": "Q", "donem": "2025-Güz"},
+                              follow_redirects=True))
+        self.assertIn("AKTS 1-30", r)
+        self.assertIn("Harf notu", r)
+        self.assertIn("zaten kayıtlı", metin(self.c.post("/rapor/ders-ekle", follow_redirects=True,
+                      data={"kod": "TAR101", "akts": "4", "harf": "AA", "donem": "2025-Güz"})))
+        with uygulama.app.app_context():
+            conn = uygulama.db_baglantisi()
+            kayitlar = {r["DersKodu"]: r for r in conn.execute("SELECT * FROM TamamlananDers")}
+        self.assertEqual(set(kayitlar), {"TAR101", "MAT101"})
+        self.assertNotEqual(kayitlar["MAT101"]["AKTS"], 29)
+        sayfa = metin(self.c.get("/rapor"))
+        self.assertIn("MAT101 dersinden kaldınız", sayfa)
+
+        csv_yanit = self.c.get("/rapor.csv")
+        self.assertEqual(csv_yanit.status_code, 200)
+        self.assertIn("TAR101", csv_yanit.get_data(as_text=True))
+
+        diger = uygulama.app.test_client()
+        diger.post("/kayit", data={"kullanici_adi": "burak", "eposta": "burak@ornek.test", "parola": "gizli123"})
+        self.giris("burak", "gizli123", diger)
+        self.assertEqual(diger.post(f"/rapor/ders-sil/{kayitlar['TAR101']['Id']}").status_code, 403)
+        self.assertNotIn("TAR101", diger.get("/rapor.csv").get_data(as_text=True))
+
+
 if __name__ == "__main__":
     unittest.main()

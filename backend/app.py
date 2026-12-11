@@ -14,12 +14,15 @@ from sema import sema_guncelle, ornek_veri_ekle, ALANLAR
 from db_manager import DB_PATH, baglanti_al
 from sayfalar import (KAMU_SABLON, KAMU_SON, ANA_SAYFA, GIRIS_SAYFASI, KAYIT_SAYFASI,
                       UYGULAMA_SABLON, UYGULAMA_SON, PANEL, DERSLER, CAKISMA_UYARISI, PAYLAS,
-                      KATALOG_YONETIMI, MESAJ_SAYFASI, TAKVIM, ONERI, AI_GUNLUGU, KARSILASTIRMA)
+                      KATALOG_YONETIMI, MESAJ_SAYFASI, TAKVIM, ONERI, AI_GUNLUGU, KARSILASTIRMA, RAPOR)
 from cakisma import (GUNLER, zaman_araligi_dogrula, yeni_oturum_cakismalari,
                      program_cakismalari, dakikaya_cevir)
 import takvim
 import oneri
 import karsilastirma
+import rapor
+import csv
+import io
 
 # -------------------------------------------------------------
 # ORTAM DEĞİŞKENLERİ (Hafta 7 - Canlı Dağıtım)
@@ -34,7 +37,7 @@ import karsilastirma
 CANLI_ORTAM = os.environ.get("CANLI_ORTAM") == "1"
 
 # Anlamsal sürümleme (MAJOR.MINOR.PATCH) - Hafta 8: vize ara sürümü
-SURUM = "0.11.0"
+SURUM = "0.12.0"
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("GIZLI_ANAHTAR", "akillidersprogrami_gizli_anahtar")
@@ -306,6 +309,7 @@ def cikis():
 #   Ogrenci 1 ── 1 Program      (her öğrencinin aktif dönem programı)
 #   Program N ── N Sube         (ProgramDersleri köprü tablosu ile)
 #   Ogrenci 1 ── N AlternatifProgram N ── N Sube   (Hafta 11, AlternatifDersleri ile)
+#   Ogrenci 1 ── N TamamlananDers                  (Hafta 12, mezuniyet ilerlemesi)
 #
 # İş kuralları (program_ekle içinde sırasıyla uygulanır):
 #   K1. Şube gerçekten var olmalı (yoksa 404)
@@ -922,6 +926,108 @@ def alternatif_uygula(alternatif_id):
     flash(f"'{alt['Ad']}' asıl programınız oldu. Önceki programınız alternatif olarak saklandı. "
           "Ders Programım sayfasından kaydetmeyi unutmayın.", "basari")
     return redirect(url_for('karsilastir_sayfasi'))
+
+
+# =============================================================
+# HAFTA 12: Raporlama/Bildirim - Ders Yükü ve İlerleme Raporu (hesaplar: rapor.py)
+# =============================================================
+def rapor_verisi(conn, kullanici_id):
+    """Rapor sayfası ve CSV dışa aktarma aynı veriyi kullanır (tek kaynak)."""
+    program = program_getir_veya_olustur(conn, kullanici_id)
+    ogrenci_id = program["OgrenciId"]
+    oturumlar = [karsilastirma.oturum_hazirla(s) | {"Kredi": s["Kredi"]}
+                 for s in program_dersleri(conn, program["Id"])]
+    oturumlar.sort(key=lambda o: (GUNLER.index(o["Gun"]), o["Baslangic"]))
+    # Toplulaştırma sorgusu: geçmiş dönem bazında ders sayısı ve AKTS (dönem tablosu için)
+    donemler = conn.execute(
+        "SELECT Donem, COUNT(*) AS Ders, SUM(AKTS) AS AKTS FROM TamamlananDers "
+        "WHERE OgrenciId = ? GROUP BY Donem ORDER BY Donem", (ogrenci_id,)).fetchall()
+    tamamlananlar = [dict(r) for r in conn.execute(
+        "SELECT * FROM TamamlananDers WHERE OgrenciId = ? ORDER BY Donem, DersKodu", (ogrenci_id,))]
+    yuk = rapor.yuk_ozeti(oturumlar)
+    ilerleme = rapor.ilerleme_hesapla(tamamlananlar, yuk["akts"])
+    cakisma_sayisi = len(program_cakismalari(oturumlar))
+    return {"program": program, "oturumlar": oturumlar, "tamamlananlar": tamamlananlar, "donemler": donemler,
+            "yuk": yuk, "ilerleme": ilerleme, "cakisma_sayisi": cakisma_sayisi,
+            "bildirimler": rapor.bildirimler(yuk, ilerleme, cakisma_sayisi, bool(program["Kaydedildi"]), AKTS_UST_SINIR),
+            "ozet": rapor.ozet_metni(yuk, ilerleme)}
+
+
+@app.route('/rapor')
+@giris_gerekli
+def rapor_sayfasi():
+    conn = db_baglantisi()
+    v = rapor_verisi(conn, session['kullanici_id'])
+    conn.close()
+    olcek = max(480, v["yuk"]["en_yogun_dk"])   # grafiğin üst sınırı: en az 8 saat
+    return sayfa(RAPOR, baslik="Ders Yükü ve İlerleme", aktif="rapor", olcek=olcek,
+                 notlar=list(rapor.NOT_KATSAYILARI), yogun_dk=rapor.YOGUN_GUN_DK,
+                 akts_sinir=AKTS_UST_SINIR, aktif_donem=AKTIF_DONEM, **v)
+
+
+@app.route('/rapor/ders-ekle', methods=['POST'])
+@giris_gerekli
+def tamamlanan_ders_ekle():
+    f = request.form
+    kod = (f.get('kod') or "").strip().upper()
+    harf = (f.get('harf') or "").strip().upper()
+    donem = (f.get('donem') or "").strip()
+    akts = (f.get('akts') or "").strip()
+    conn = db_baglantisi()
+    ogrenci_id = ogrenci_id_bul(conn, session['kullanici_id'])
+    # Katalogda olan bir ders girildiyse adı ve AKTS'si katalogdan alınır (tutarlılık)
+    katalog = conn.execute("SELECT DersAdi, AKTS FROM Ders WHERE DersKodu = ?", (kod,)).fetchone()
+    if katalog:
+        akts = katalog["AKTS"]
+    hatalar = rapor.not_kaydi_dogrula(kod, akts, harf, donem)
+    if not hatalar and conn.execute("SELECT 1 FROM TamamlananDers WHERE OgrenciId = ? AND DersKodu = ? AND Donem = ?",
+                                    (ogrenci_id, kod, donem)).fetchone():
+        hatalar.append(f"{kod} dersi {donem} dönemi için zaten kayıtlı.")
+    if hatalar:
+        conn.close()
+        flash(" ".join(hatalar), "hata")
+        return redirect(url_for('rapor_sayfasi'))
+    conn.execute("INSERT INTO TamamlananDers (OgrenciId, DersKodu, DersAdi, AKTS, HarfNotu, Donem) VALUES (?, ?, ?, ?, ?, ?)",
+                 (ogrenci_id, kod, katalog["DersAdi"] if katalog else (f.get('ad') or "").strip()[:80], int(akts), harf, donem))
+    conn.commit()
+    conn.close()
+    flash(f"{kod} ({harf}) eklendi.", "basari")
+    return redirect(url_for('rapor_sayfasi'))
+
+
+@app.route('/rapor/ders-sil/<int:kayit_id>', methods=['POST'])
+@giris_gerekli
+def tamamlanan_ders_sil(kayit_id):
+    conn = db_baglantisi()
+    ogrenci_id = ogrenci_id_bul(conn, session['kullanici_id'])
+    sonuc = conn.execute("DELETE FROM TamamlananDers WHERE Id = ? AND OgrenciId = ?", (kayit_id, ogrenci_id))
+    conn.commit()
+    conn.close()
+    if sonuc.rowcount == 0:      # sahiplik: başkasının kaydı silinemez
+        abort(403)
+    flash("Kayıt silindi.", "basari")
+    return redirect(url_for('rapor_sayfasi'))
+
+
+def _csv_guvenli(deger):
+    """Excel'de formül olarak çalışmasın diye =, +, -, @ ile başlayan metinlerin başına ' eklenir."""
+    if isinstance(deger, str) and deger[:1] in ("=", "+", "-", "@"):
+        return "'" + deger
+    return deger
+
+
+@app.route('/rapor.csv')
+@giris_gerekli
+def rapor_csv():
+    conn = db_baglantisi()
+    v = rapor_verisi(conn, session['kullanici_id'])
+    conn.close()
+    tampon = io.StringIO()
+    yazici = csv.writer(tampon, delimiter=';')     # Türkçe Excel ; ayırıcıyı bekler
+    for satir in rapor.csv_satirlari(v["yuk"], v["ilerleme"], v["oturumlar"], v["tamamlananlar"]):
+        yazici.writerow([_csv_guvenli(x) for x in satir])
+    return Response("\ufeff" + tampon.getvalue(), mimetype="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": "attachment; filename=ders_yuku_raporu.csv"})
 
 
 if __name__ == "__main__":

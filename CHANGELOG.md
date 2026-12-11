@@ -11,6 +11,20 @@ Uygulamanın çalışan sürümü `/saglik` adresinde ve sayfa altında görün�
 
 ---
 
+## [0.12.0] — 2026-12-11 · Raporlama: Ders yükü ve ilerleme raporu
+- Yeni sayfa **Rapor** (`/rapor`): bu dönemin ders yükü, mezuniyet ilerlemesi, bildirimler ve kısa özet metni.
+- Ders yükü (`backend/rapor.py`): gün gün ders dakikası, haftalık ders saati, AKTS/kredi (her ders bir kez),
+  tahmini haftalık iş yükü (AKTS × 25 saat ÷ 14 hafta), en yoğun gün, boş günler, 6 saati aşan yoğun günler, günler arası fark.
+- Grafik: günlük yük çubuk grafiği (sunucuda üretilen SVG, 6 saat sınır çizgisi) ve mezuniyet ilerleme çubuğu.
+- Mezuniyet ilerlemesi: yeni `TamamlananDers` tablosu (Ogrenci 1─N). Geçilen AKTS / 120, bu dönemle tahmini ilerleme,
+  kalan dönem, AKTS ağırlıklı GNO; tekrar alınan derste yalnızca son not sayılır; FD/FF/DZ geçilmiş sayılmaz.
+  Toplulaştırma sorgusu (`GROUP BY Donem`) ile dönem tablosu.
+- Bildirimler: AKTS sınırı/yakınlığı, çakışma, yoğun gün, dengesiz hafta, kaydedilmemiş program, düşük GNO, kalınan ders.
+- Eksik/yanlış veri: ders kodu, AKTS (1–30), harf notu ve dönem doğrulanıyor; katalogdaki derste AKTS katalogdan alınıyor;
+  aynı ders aynı dönemde iki kez girilemiyor; sahiplik kontrolü (403).
+- Dışa aktarma: `/rapor.csv` (Türkçe Excel için `;` ayırıcı, UTF-8 BOM, formül enjeksiyonuna karşı koruma).
+- 11 birim + 1 entegrasyon testi (toplam 63).
+
 ## [0.11.0] — 2026-12-10 · İleri modül: Program karşılaştırma
 - Yeni sayfa **Karşılaştır** (`/karsilastir`): öğrenci mevcut programını en fazla 4 alternatif programla yan yana karşılaştırır.
 - Alternatif program modeli: `AlternatifProgram` (Ogrenci 1─N) ve `AlternatifDersleri` (AlternatifProgram N─N Sube) tabloları.

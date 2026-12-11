@@ -14,6 +14,7 @@ Hafta 10: Ders.Secmeli, Ders.Alan                    -> Seçmeli ders önerisi
           Ayar tablosu (OrnekVeriSurumu)             -> Örnek veriler yalnızca bir kez eklenir
 Hafta 11: AlternatifProgram, AlternatifDersleri     -> Program karşılaştırma modülü
           (Ogrenci 1 ── N AlternatifProgram N ── N Sube)
+Hafta 12: TamamlananDers                           -> Mezuniyet ilerlemesi (Ogrenci 1 ── N TamamlananDers)
 """
 
 # Seçmeli ders önerisinde kullanılan ilgi alanları (sabit liste: öğrenci serbest metin girmez)
@@ -102,6 +103,20 @@ def sema_guncelle(conn):
             AlternatifId INTEGER NOT NULL REFERENCES AlternatifProgram(Id) ON DELETE CASCADE,
             SubeId INTEGER NOT NULL REFERENCES Sube(Id) ON DELETE CASCADE,
             UNIQUE (AlternatifId, SubeId)
+        )""")
+
+    # Hafta 12: Öğrencinin önceki dönemlerde tamamladığı dersler (mezuniyet ilerlemesi için).
+    # Geçmiş dersler katalogda olmayabilir; bu yüzden Ders tablosuna bağlanmaz, kod/AKTS kopyalanır.
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS TamamlananDers (
+            Id INTEGER PRIMARY KEY AUTOINCREMENT,
+            OgrenciId INTEGER NOT NULL REFERENCES Ogrenci(Id),
+            DersKodu TEXT NOT NULL CHECK (length(DersKodu) BETWEEN 1 AND 12),
+            DersAdi TEXT NOT NULL DEFAULT '',
+            AKTS INTEGER NOT NULL CHECK (AKTS BETWEEN 1 AND 30),
+            HarfNotu TEXT NOT NULL CHECK (HarfNotu IN ('AA','BA','BB','CB','CC','DC','DD','FD','FF','DZ')),
+            Donem TEXT NOT NULL,
+            UNIQUE (OgrenciId, DersKodu, Donem)
         )""")
     conn.commit()
 

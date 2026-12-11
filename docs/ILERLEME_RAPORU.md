@@ -44,3 +44,14 @@
 
 **Test:** 51/51 geçti. **Bilinen eksik:** Takvim sayfasında tatil API anahtarı Render'da güncellenmeli ("API kullanılamıyor").
 **Sonraki adım (Hafta 12):** ders yükü ve ilerleme raporu (toplulaştırma, grafik).
+
+## Hafta 12 — Ders yükü ve ilerleme raporu (`v0.12.0`, 11.12.2026)
+
+| Modül | Durum | Kanıt |
+|---|---|---|
+| Kredi/yük hesabı (AKTS, kredi, ders saati, iş yükü, günlük yük) | ✅ | `tests/test_rapor.py` |
+| İlerleme göstergesi (mezuniyet %, GNO, kalan dönem) | ✅ `TamamlananDers` tablosu | `test_ders_yuku_ve_ilerleme_raporu` |
+| Grafik (günlük yük SVG, ilerleme çubuğu) | ✅ | `/rapor` sayfası |
+| Bildirim ve CSV dışa aktarma | ✅ | `/rapor.csv` |
+
+**Test:** 63/63 geçti. **Sonraki adım (Hafta 13):** ders paketindeki tabloya göre.
