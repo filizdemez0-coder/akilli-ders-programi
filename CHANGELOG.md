@@ -11,6 +11,11 @@ Uygulamanın çalışan sürümü `/saglik` adresinde ve sayfa altında görün�
 
 ---
 
+## [0.12.1] — 2026-12-11 · Rapor PDF olarak kaydedilebiliyor
+- Rapor sayfasına **🖨 PDF olarak kaydet** düğmesi eklendi (tarayıcının yazdırma → "PDF olarak kaydet" özelliği; ek kütüphane yok).
+- Yazdırma görünümü (`@media print`): menü, bildirim mesajları, formlar, düğmeler ve alt bilgi gizlenir; A4 sayfa, grafik renkleri korunur,
+  kartlar sayfa arasında bölünmez. PDF'in başına öğrenci adı, rapor tarihi ve sürüm yazılır.
+
 ## [0.12.0] — 2026-12-11 · Raporlama: Ders yükü ve ilerleme raporu
 - Yeni sayfa **Rapor** (`/rapor`): bu dönemin ders yükü, mezuniyet ilerlemesi, bildirimler ve kısa özet metni.
 - Ders yükü (`backend/rapor.py`): gün gün ders dakikası, haftalık ders saati, AKTS/kredi (her ders bir kez),

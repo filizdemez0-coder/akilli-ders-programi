@@ -70,7 +70,7 @@ uygulanamayacağı yazar.
 1. **Canlı site → Rapor** (1 dk): özet metni, 4 kutu (AKTS, ders saati, iş yükü, mezuniyet), günlük yük grafiği.
 2. **Bildirimler** (30 sn): "kaydedilmemiş", "kaldınız", "tekrar alınan" uyarıları.
 3. **Yanlış veri** (1 dk): AKTS'ye 0 yazıp Ekle → kırmızı hata; aynı dersi aynı döneme tekrar ekle → "zaten kayıtlı".
-4. **CSV olarak indir** (30 sn): Excel'de aç; aynı sayılar.
+4. **CSV olarak indir** ve **🖨 PDF olarak kaydet** (30 sn): CSV'yi Excel'de aç; PDF'te menü/düğme yok, başta öğrenci adı ve rapor tarihi var.
 5. **VS Code → `backend/rapor.py`** (1,5 dk): satır 27–38 (sabitler, not katsayıları), 45 (`yuk_ozeti`), 91 (`ilerleme_hesapla`).
 6. **Terminal** (30 sn): `python -m unittest discover tests -v` → 63 test OK.
 

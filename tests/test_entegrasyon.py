@@ -250,6 +250,8 @@ class EntegrasyonTestleri(unittest.TestCase):
         sayfa = metin(self.c.get("/rapor"))
         self.assertIn("Günlük ders yükü", sayfa)
         self.assertIn("Programınız kaydedilmemiş", sayfa)
+        self.assertIn("PDF olarak kaydet", sayfa)          # v0.12.1: yazdırma/PDF düğmesi
+        self.assertIn("Rapor tarihi:", sayfa)              # yalnızca PDF'te görünen başlık satırı
 
         self.c.post("/rapor/ders-ekle", data={"kod": "TAR101", "ad": "Tarih", "akts": "4", "harf": "BB", "donem": "2025-Güz"})
         # Katalogdaki ders: AKTS katalogdan alınır, formdaki yanlış değer kullanılmaz

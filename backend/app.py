@@ -37,7 +37,7 @@ import io
 CANLI_ORTAM = os.environ.get("CANLI_ORTAM") == "1"
 
 # Anlamsal sürümleme (MAJOR.MINOR.PATCH) - Hafta 8: vize ara sürümü
-SURUM = "0.12.0"
+SURUM = "0.12.1"
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("GIZLI_ANAHTAR", "akillidersprogrami_gizli_anahtar")
@@ -960,7 +960,8 @@ def rapor_sayfasi():
     v = rapor_verisi(conn, session['kullanici_id'])
     conn.close()
     olcek = max(480, v["yuk"]["en_yogun_dk"])   # grafiğin üst sınırı: en az 8 saat
-    return sayfa(RAPOR, baslik="Ders Yükü ve İlerleme", aktif="rapor", olcek=olcek,
+    rapor_tarihi = time.strftime("%d.%m.%Y", time.gmtime(time.time() + 3 * 3600))   # Türkiye saati (UTC+3)
+    return sayfa(RAPOR, baslik="Ders Yükü ve İlerleme", aktif="rapor", olcek=olcek, rapor_tarihi=rapor_tarihi,
                  notlar=list(rapor.NOT_KATSAYILARI), yogun_dk=rapor.YOGUN_GUN_DK,
                  akts_sinir=AKTS_UST_SINIR, aktif_donem=AKTIF_DONEM, **v)
 

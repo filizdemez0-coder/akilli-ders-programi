@@ -349,6 +349,22 @@ input:focus,select:focus{outline:none;border-color:var(--vurgu);box-shadow:0 0 0
   .ust .ic{gap:12px}
   .logo span{display:none}
 }
+
+/* Hafta 12: Rapor sayfasının PDF/yazdırma görünümü (tarayıcının "PDF olarak kaydet" özelliği) */
+.yalniz-baski{display:none}
+@media print{
+  @page{size:A4;margin:14mm}
+  body{background:#fff;font-size:12px}
+  header.ust,footer,.flash-mesajlar,.yazdirma-gizle,form,.dugme{display:none !important}
+  .yalniz-baski{display:block}
+  .kap{max-width:none;padding:0}
+  .kart{box-shadow:none !important;margin-bottom:12px}
+  .istatistik>div,svg,tr,.bildirim{break-inside:avoid;page-break-inside:avoid}
+  svg{max-height:230px}
+  .iki-kolon{grid-template-columns:1fr 1fr !important}
+  .istatistik{grid-template-columns:repeat(4,1fr) !important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 </style></head>
 <body>
 <header class="ust"><div class="ic">
@@ -376,7 +392,7 @@ input:focus,select:focus{outline:none;border-color:var(--vurgu);box-shadow:0 0 0
 </div></header>
 <main class="kap">
 {% with mesajlar = get_flashed_messages(with_categories=true) %}
-  {% if mesajlar %}<div style="padding-top:20px">{% for kat, m in mesajlar %}<div class="bildirim {{ kat }}">{{ m }}</div>{% endfor %}</div>{% endif %}
+  {% if mesajlar %}<div class="flash-mesajlar" style="padding-top:20px">{% for kat, m in mesajlar %}<div class="bildirim {{ kat }}">{{ m }}</div>{% endfor %}</div>{% endif %}
 {% endwith %}
 """
 
@@ -845,9 +861,14 @@ KARSILASTIRMA = """
 # =====================================================================
 RAPOR = """
 <div class="sayfa-bas">
-  <div><h1>Ders yükü ve ilerleme raporu</h1><p>{{ aktif_donem }} dönemi · Ders Programım sayfasındaki dersleriniz ve tamamlanan dersleriniz</p></div>
-  <a class="dugme" href="/rapor.csv">⬇ CSV olarak indir</a>
+  <div><h1>Ders yükü ve ilerleme raporu</h1><p>{{ aktif_donem }} dönemi · Ders Programım sayfasındaki dersleriniz ve tamamlanan dersleriniz</p>
+    <p class="yalniz-baski" style="margin:4px 0 0">Öğrenci: <b>{{ session.get('kullanici_adi') }}</b> · Rapor tarihi: {{ rapor_tarihi }} · Akıllı Ders Programı sürüm {{ surum }}</p></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button type="button" class="dugme" onclick="window.print()">🖨 PDF olarak kaydet</button>
+    <a class="dugme" href="/rapor.csv">⬇ CSV olarak indir</a>
+  </div>
 </div>
+<p class="alt yazdirma-gizle" style="margin:-8px 0 16px;font-size:13px">PDF için açılan pencerede <b>Hedef: PDF olarak kaydet</b> seçin. Menü, form ve düğmeler PDF'e girmez.</p>
 
 <div class="kart" style="border-color:var(--vurgu)"><p style="margin:0">{{ ozet }}</p></div>
 

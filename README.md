@@ -150,7 +150,7 @@ P4 sahiplik kontrolü (başkasının alternatifi → 403) · P5 yalnızca geçer
 **Testler:** 51 test (karşılaştırma 10 birim + 1 entegrasyon). **Sözlü hazırlık:** `docs/SOZLU_HAZIRLIK_H11.md`
 
 ## Hafta 12: Raporlama — Ders Yükü ve İlerleme Raporu (v0.12.0)
-**Modül:** `backend/rapor.py` (saf fonksiyonlar) · **Sayfa:** `/rapor` (menüde **Rapor**) · **Dışa aktarma:** `/rapor.csv`
+**Modül:** `backend/rapor.py` (saf fonksiyonlar) · **Sayfa:** `/rapor` (menüde **Rapor**) · **Dışa aktarma:** `/rapor.csv` ve **PDF olarak kaydet** düğmesi (yazdırma görünümü, v0.12.1)
 
 | Metrik | Hesap | Neden |
 |---|---|---|
