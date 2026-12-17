@@ -39,19 +39,20 @@ entegrasyon/uçtan uca test *parçaların birlikte* çalıştığını gösterir
 | Bozuk sayısal girdi ("nan", 5.0, "dört") çökertmez | `test_bozuk_sayisal_girdi_coktürmez` |
 | Bulunan hataların geri gelmemesi | 3 regresyon testi (bkz. `docs/HATA_KAYITLARI.md`) |
 
-## Kod kapsamı (coverage)
+## Kod kapsamı (coverage) — final v1.0.0, 87 test
 
 | Modül | Satır | Kapsam | Kapsanmayanlar neden? |
 |---|---|---|---|
-| `app.py` | 678 | %93 | Canlı ortama özel satırlar (ProxyFix, rastgele anahtar), nadir veritabanı hataları |
+| `app.py` | 681 | %94 | Canlı ortama özel satırlar (ProxyFix, rastgele anahtar), nadir veritabanı hataları |
 | `cakisma.py` | 64 | %97 | Biçim hatası dalları |
-| `karsilastirma.py` | 64 | %98 | — |
+| `karsilastirma.py` | 64 | %100 | — |
 | `rapor.py` | 102 | %97 | Bazı bildirim dalları |
 | `oneri.py` | 207 | %91 | Gerçek Gemini ağ çağrısı (testte taklit ediliyor) |
 | `takvim.py` | 135 | %90 | Gerçek Calendarific ağ çağrısı |
+| `sayfalar.py` | 20 | %100 | — |
 | `sema.py` | 61 | %89 | Eski veritabanlarını yükseltme dalları |
 | `db_manager.py` | 28 | %46 | Hafta 3'ten kalan, artık rotalarca kullanılmayan yardımcı CRUD fonksiyonları |
-| **Toplam** | **1359** | **%92** | |
+| **Toplam** | **1362** | **%93** | |
 
 **Neden %100 hedeflenmedi?** Kapsam "hangi satır çalıştı"yı ölçer, "doğru mu çalıştı"yı değil; %100 kapsamlı bir test
 paketi bile yanlış bir sonucu kontrol etmeyebilir. Kalan satırların çoğu yalnızca canlı ortamda ya da gerçek harici

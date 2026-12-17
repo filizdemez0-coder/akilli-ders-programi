@@ -25,7 +25,7 @@ Dışarıya iki çağrı var: **Calendarific** (resmî tatiller) ve **Gemini** (
 | 12 | Rapor | Yük grafiği, mezuniyet %, GNO, bildirim, CSV/PDF |
 | 13–15 | Kalite | 87 test (%93), 3 hata düzeltildi, README, erişilebilirlik, v1.0.0 |
 
-**Sayılar:** 26 rota · 13 tablo · yaklaşık 3.300 satır uygulama kodu, 1.300 satır test · 87 test · 10 sürüm etiketi (v0.8.0 … v1.0.0).
+**Sayılar:** 26 rota · 13 tablo · yaklaşık 3.450 satır uygulama kodu (backend + init_db), 1.290 satır test · 87 test · 10 sürüm etiketi (v0.8.0 … v1.0.0).
 👉 Göster: `docs/TEKNIK_DOKUMANTASYON.md` bölüm 1 (diyagram), sonra demo.
 
 ## 2) Mimari kararlarının artı/eksilerini değerlendir.
