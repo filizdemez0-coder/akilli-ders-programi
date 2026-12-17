@@ -54,4 +54,23 @@
 | Grafik (günlük yük SVG, ilerleme çubuğu) | ✅ | `/rapor` sayfası |
 | Bildirim ve CSV dışa aktarma | ✅ | `/rapor.csv` |
 
-**Test:** 63/63 geçti. **Sonraki adım (Hafta 13):** ders paketindeki tabloya göre.
+**Test:** 63/63 geçti. Ek: v0.12.1'de rapor PDF olarak kaydedilebiliyor.
+
+## Hafta 13 — Test ve hata ayıklama (`v0.13.0`, 11.12.2026)
+
+| Kontrol kriteri | Durum | Kanıt |
+|---|---|---|
+| Kritik akışlar test ediliyor | ✅ 50 birim + 28 entegrasyon + 1 uçtan uca | `docs/TEST_RAPORU.md` |
+| Testler geçiyor | ✅ 79/79, kapsam %92 | `python -m unittest discover tests -v` |
+| Bilinen hatalar kayıtlı | ✅ 3 yeni hata bulundu, düzeltildi, regresyon testi yazıldı | `docs/HATA_KAYITLARI.md` |
+
+## Hafta 14 — Dokümantasyon, arayüz iyileştirme ve dağıtım hazırlığı (`v0.14.0`, 11.12.2026)
+
+| Kontrol kriteri | Durum | Kanıt |
+|---|---|---|
+| README ile proje kurulabiliyor | ✅ Adımlar temiz bir klasörde birebir denendi | `README.md` |
+| Dokümantasyon güncel | ✅ Mimari, modüller, 26 rota, veri modeli | `docs/TEKNIK_DOKUMANTASYON.md` |
+| Gizli anahtar depoda yok | ✅ Geçmiş tarandı; `proje.db` depodan çıkarıldı; otomatik test | `.env.example`, `tests/test_arayuz.py` |
+| Arayüz iyileştirmeleri | ✅ Telefon menüsü, 44 alan etiketlendi, klavye odağı | `tests/test_arayuz.py` |
+
+**Test:** 83/83 geçti.

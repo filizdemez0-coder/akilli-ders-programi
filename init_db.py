@@ -114,7 +114,8 @@ def veritabanini_kur(yol=None):
     # Örnek Kullanıcılar (Hafta 5)
     imlec.execute("SELECT COUNT(*) FROM Kullanici")
     if imlec.fetchone()[0] == 0:
-        admin_hash = generate_password_hash("admin123")
+        # Hafta 14: canlıda yönetici parolası ortam değişkeninden gelir (depoda yazılı varsayılan kullanılmaz)
+        admin_hash = generate_password_hash(os.environ.get("YONETICI_PAROLASI") or "admin123")
         ogrenci_hash = generate_password_hash("123456")
         
         imlec.execute("INSERT INTO Kullanici (KullaniciAdi, Eposta, ParolaHash, Rol) VALUES (?, ?, ?, ?)",
@@ -130,4 +131,4 @@ def veritabanini_kur(yol=None):
     print("Veritabanı ve tablolar başarıyla oluşturuldu, örnek veriler yüklendi!")
 
 if __name__ == "__main__":
-    veritabanini_kur()
+    veritabanini_kur()

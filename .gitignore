@@ -13,3 +13,10 @@ __pycache__/
 Thumbs.db
 .DS_Store
 *.zip
+
+# Test kapsamı çıktıları
+.coverage
+htmlcov/
+
+# Yerel veritabanı: depoya gönderilmez, ilk açılışta oluşturulur (Hafta 14)
+database/*.db

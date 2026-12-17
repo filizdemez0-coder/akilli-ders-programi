@@ -1,0 +1,8 @@
+# Kod kapsamı ayarı (Hafta 13): python -m coverage run -m unittest discover tests && python -m coverage report -m
+[run]
+source = backend
+omit = backend/__pycache__/*
+
+[report]
+show_missing = True
+skip_empty = True

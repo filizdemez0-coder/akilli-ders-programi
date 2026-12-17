@@ -159,8 +159,10 @@ def ozet_metni(yuk, ilerleme):
         if yuk["en_yogun_gun"]:
             ders += f" En yoğun gününüz {yuk['en_yogun_gun']}"
             ders += f", boş günleriniz {', '.join(yuk['bos_gunler'])}." if yuk["bos_gunler"] else "."
-    mezun = (f" Mezuniyet için {ilerleme['mezuniyet_akts']} AKTS'nin {ilerleme['gecilen_akts']}'ini tamamladınız "
-             f"(%{ilerleme['yuzde']}); bu dönemi geçerseniz %{ilerleme['planli_yuzde']} olur")
+    # Hafta 13 düzeltmesi (H-13-1): "0'ini", "4'ini" gibi sayıya göre değişen ek yanlış çıkıyordu;
+    # cümle, sayıdan sonra ek gerektirmeyecek biçimde yazıldı.
+    mezun = (f" Mezuniyet için gereken {ilerleme['mezuniyet_akts']} AKTS'den {ilerleme['gecilen_akts']} AKTS "
+             f"tamamlandı (%{ilerleme['yuzde']}); bu dönemi geçerseniz %{ilerleme['planli_yuzde']} olur")
     mezun += (f" ve yaklaşık {ilerleme['tahmini_donem']} dönem kalır." if ilerleme["tahmini_donem"]
               else " ve mezuniyet için gereken AKTS tamamlanır.")
     return ders + mezun

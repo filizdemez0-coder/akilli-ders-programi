@@ -191,7 +191,7 @@ GIRIS_SAYFASI = """
   </form>
   <div class="test"><b>Test hesapları</b><br>
     Öğrenci: <code>ogrenci</code> / <code>123456</code><br>
-    Yönetici: <code>admin</code> / <code>admin123</code></div>
+    {% if yonetici_ipucu %}Yönetici: <code>admin</code> / <code>admin123</code>{% endif %}</div>
   <p class="gecis">Hesabın yok mu? <a href="/kayit">Kayıt ol</a></p>
 </div></div>
 """
@@ -350,6 +350,19 @@ input:focus,select:focus{outline:none;border-color:var(--vurgu);box-shadow:0 0 0
   .logo span{display:none}
 }
 
+/* Hafta 14: erişilebilirlik ve telefon görünümü */
+.icerige-gec{position:absolute;left:-9999px;top:8px;z-index:100;background:var(--murekkep);color:#fff;padding:10px 14px;border-radius:8px;font-weight:700}
+.icerige-gec:focus{left:12px}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--vurgu);outline-offset:2px;border-radius:6px}
+main:focus{outline:none}
+.menu a:focus-visible{outline-offset:-3px}
+@media (max-width:860px){
+  .ust .ic{flex-wrap:wrap;row-gap:8px}
+  .menu{order:3;flex-basis:100%;flex-wrap:wrap;overflow:visible;gap:4px}
+  .menu a{padding:6px 10px;font-size:14px}
+  .kullanici{margin-left:auto}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none !important;scroll-behavior:auto !important}}
 /* Hafta 12: Rapor sayfasının PDF/yazdırma görünümü (tarayıcının "PDF olarak kaydet" özelliği) */
 .yalniz-baski{display:none}
 @media print{
@@ -367,18 +380,19 @@ input:focus,select:focus{outline:none;border-color:var(--vurgu);box-shadow:0 0 0
 }
 </style></head>
 <body>
+<a class="icerige-gec" href="#icerik">İçeriğe geç</a>
 <header class="ust"><div class="ic">
   <a class="logo" href="/"><i>◷</i><span>Akıllı Ders Programı</span></a>
   {% if session.get('kullanici_id') %}
-  <nav class="menu">
-    <a href="/panel" class="{{ 'aktif' if aktif == 'panel' }}">Panel</a>
-    <a href="/dersler" class="{{ 'aktif' if aktif == 'dersler' }}">Ders Programım</a>
-    <a href="/oneri" class="{{ 'aktif' if aktif == 'oneri' }}">Seçmeli Önerisi</a>
-    <a href="/karsilastir" class="{{ 'aktif' if aktif == 'karsilastir' }}">Karşılaştır</a>
-    <a href="/rapor" class="{{ 'aktif' if aktif == 'rapor' }}">Rapor</a>
-    <a href="/takvim" class="{{ 'aktif' if aktif == 'takvim' }}">Takvim</a>
-    {% if session.get('rol') == 'yonetici' %}<a href="/yonetici/katalog" class="{{ 'aktif' if aktif == 'katalog' }}">Katalog Yönetimi</a>
-    <a href="/yonetici/ai-gunlugu" class="{{ 'aktif' if aktif == 'ai' }}">AI Günlüğü</a>{% endif %}
+  <nav class="menu" aria-label="Ana menü">
+    <a href="/panel" class="{{ 'aktif' if aktif == 'panel' }}" {% if aktif == 'panel' %}aria-current="page"{% endif %}>Panel</a>
+    <a href="/dersler" class="{{ 'aktif' if aktif == 'dersler' }}" {% if aktif == 'dersler' %}aria-current="page"{% endif %}>Ders Programım</a>
+    <a href="/oneri" class="{{ 'aktif' if aktif == 'oneri' }}" {% if aktif == 'oneri' %}aria-current="page"{% endif %}>Seçmeli Önerisi</a>
+    <a href="/karsilastir" class="{{ 'aktif' if aktif == 'karsilastir' }}" {% if aktif == 'karsilastir' %}aria-current="page"{% endif %}>Karşılaştır</a>
+    <a href="/rapor" class="{{ 'aktif' if aktif == 'rapor' }}" {% if aktif == 'rapor' %}aria-current="page"{% endif %}>Rapor</a>
+    <a href="/takvim" class="{{ 'aktif' if aktif == 'takvim' }}" {% if aktif == 'takvim' %}aria-current="page"{% endif %}>Takvim</a>
+    {% if session.get('rol') == 'yonetici' %}<a href="/yonetici/katalog" class="{{ 'aktif' if aktif == 'katalog' }}" {% if aktif == 'katalog' %}aria-current="page"{% endif %}>Katalog Yönetimi</a>
+    <a href="/yonetici/ai-gunlugu" class="{{ 'aktif' if aktif == 'ai' }}" {% if aktif == 'ai' %}aria-current="page"{% endif %}>AI Günlüğü</a>{% endif %}
   </nav>
   <div class="kullanici">
     <span class="avatar">{{ session.get('kullanici_adi', '?')[:1] }}</span>
@@ -390,7 +404,7 @@ input:focus,select:focus{outline:none;border-color:var(--vurgu);box-shadow:0 0 0
   <a class="dugme" href="/giris">Giriş Yap</a><a class="dugme dolu" href="/kayit">Kayıt Ol</a>
   {% endif %}
 </div></header>
-<main class="kap">
+<main class="kap" id="icerik" tabindex="-1">
 {% with mesajlar = get_flashed_messages(with_categories=true) %}
   {% if mesajlar %}<div class="flash-mesajlar" style="padding-top:20px">{% for kat, m in mesajlar %}<div class="bildirim {{ kat }}">{{ m }}</div>{% endfor %}</div>{% endif %}
 {% endwith %}
@@ -466,6 +480,12 @@ PANEL = """
   <a class="kisayol" href="/oneri"><div class="ikon" style="background:var(--yesil-acik)">✨</div><b>Seçmeli ders önerisi</b>
     <p>İlgi alanı ve başarına göre programınla çakışmayan seçmeli dersler.</p></a>
   {% endif %}
+  <a class="kisayol" href="/karsilastir"><div class="ikon">⚖️</div><b>Program karşılaştırma</b>
+    <p>Alternatif programlarını yan yana koy, en iyisini gör.</p></a>
+  <a class="kisayol" href="/rapor"><div class="ikon" style="background:var(--sari-acik)">📊</div><b>Ders yükü ve ilerleme</b>
+    <p>Haftalık yük grafiği, mezuniyet ilerlemesi; CSV/PDF indir.</p></a>
+  <a class="kisayol" href="/takvim"><div class="ikon" style="background:var(--yesil-acik)">📅</div><b>Takvime aktar</b>
+    <p>Programını Google Takvim veya Outlook'a ekle.</p></a>
 </div>
 """
 
@@ -507,7 +527,7 @@ DERSLER = """
 
   {% if program.Kaydedildi and program.PaylasimKodu %}
   <div class="paylas-kutu">🔗 <b>Paylaşım bağlantısı</b>
-    <input id="plink" readonly value="{{ request.host_url }}paylas/{{ program.PaylasimKodu }}" onclick="this.select()">
+    <input id="plink" aria-label="Paylaşım bağlantısı" readonly value="{{ request.host_url }}paylas/{{ program.PaylasimKodu }}" onclick="this.select()">
     <button class="dugme kucuk" type="button" onclick="navigator.clipboard.writeText(document.getElementById('plink').value);this.textContent='Kopyalandı ✓'">Kopyala</button>
     <a class="dugme kucuk" href="/paylas/{{ program.PaylasimKodu }}" target="_blank">Aç ↗</a>
   </div>
@@ -517,7 +537,7 @@ DERSLER = """
 <div class="kart">
   <div class="kart-bas"><div><h2>Açık dersler kataloğu</h2>
     <p class="alt" style="margin:0">Çakışacak şubeler eklemeden önce işaretlenir.</p></div>
-    <input class="arama" id="ara" placeholder="Ders, kod veya hoca ara…" oninput="
+    <input class="arama" id="ara" aria-label="Katalogda ara" placeholder="Ders, kod veya hoca ara…" oninput="
       var q=this.value.toLocaleLowerCase('tr');
       document.querySelectorAll('#katalog tbody tr').forEach(function(r){r.style.display=r.textContent.toLocaleLowerCase('tr').includes(q)?'':'none'})">
   </div>
@@ -587,11 +607,11 @@ KATALOG_YONETIMI = """
   <div class="kart"><h2>Yeni ders</h2><p class="alt">Kod 3–10 harf/rakam, Kredi 1–10, AKTS 1–15.</p>
     <form method="post"><input type="hidden" name="islem" value="ders_ekle">
       <div class="form-izgara">
-        <div><label>Ders kodu</label><input name="kod" placeholder="BIL201" required></div>
-        <div style="grid-column:span 2"><label>Ders adı</label><input name="ad" placeholder="Veri Yapıları" required></div>
-        <div><label>Kredi</label><input name="kredi" type="number" min="1" max="10" required></div>
-        <div><label>AKTS</label><input name="akts" type="number" min="1" max="15" required></div>
-        <div><label>İlgi alanı</label><select name="alan"><option value="">—</option>{% for a in alanlar %}<option>{{ a }}</option>{% endfor %}</select></div>
+        <div><label for="f610-kod">Ders kodu</label><input id="f610-kod" name="kod" placeholder="BIL201" required></div>
+        <div style="grid-column:span 2"><label for="f611-ad">Ders adı</label><input id="f611-ad" name="ad" placeholder="Veri Yapıları" required></div>
+        <div><label for="f612-kredi">Kredi</label><input id="f612-kredi" name="kredi" type="number" min="1" max="10" required></div>
+        <div><label for="f613-akts">AKTS</label><input id="f613-akts" name="akts" type="number" min="1" max="15" required></div>
+        <div><label for="f614-alan">İlgi alanı</label><select id="f614-alan" name="alan"><option value="">—</option>{% for a in alanlar %}<option>{{ a }}</option>{% endfor %}</select></div>
         <div><label style="display:flex;gap:6px;align-items:center;margin-bottom:12px"><input type="checkbox" name="secmeli" value="1" style="width:auto"> Seçmeli</label></div>
         <div><button class="dugme dolu" style="width:100%;justify-content:center">Ders ekle</button></div>
       </div></form></div>
@@ -599,11 +619,11 @@ KATALOG_YONETIMI = """
   <div class="kart"><h2>Yeni şube</h2><p class="alt">08:00–22:00 arası; aynı hoca aynı saatte iki şubeye atanamaz.</p>
     <form method="post"><input type="hidden" name="islem" value="sube_ekle">
       <div class="form-izgara">
-        <div style="grid-column:1/-1"><label>Ders</label><select name="ders_id">{% for d in dersler %}<option value="{{ d.Id }}">{{ d.DersKodu }} — {{ d.DersAdi }}</option>{% endfor %}</select></div>
-        <div style="grid-column:1/-1"><label>Öğretim elemanı</label><input name="hoca" placeholder="Dr. Ad Soyad" required></div>
-        <div><label>Gün</label><select name="gun">{% for g in gunler %}<option>{{ g }}</option>{% endfor %}</select></div>
-        <div><label>Başlangıç</label><input name="bas" type="time" required></div>
-        <div><label>Bitiş</label><input name="bit" type="time" required></div>
+        <div style="grid-column:1/-1"><label for="f622-ders_id">Ders</label><select id="f622-ders_id" name="ders_id">{% for d in dersler %}<option value="{{ d.Id }}">{{ d.DersKodu }} — {{ d.DersAdi }}</option>{% endfor %}</select></div>
+        <div style="grid-column:1/-1"><label for="f623-hoca">Öğretim elemanı</label><input id="f623-hoca" name="hoca" placeholder="Dr. Ad Soyad" required></div>
+        <div><label for="f624-gun">Gün</label><select id="f624-gun" name="gun">{% for g in gunler %}<option>{{ g }}</option>{% endfor %}</select></div>
+        <div><label for="f625-bas">Başlangıç</label><input id="f625-bas" name="bas" type="time" required></div>
+        <div><label for="f626-bit">Bitiş</label><input id="f626-bit" name="bit" type="time" required></div>
         <div><button class="dugme dolu" style="width:100%;justify-content:center">Şube ekle</button></div>
       </div></form></div>
 </div>
@@ -672,7 +692,7 @@ TAKVIM = """
     <p class="alt">Takvim servisi bu adresi düzenli okur; programı güncelleyip kaydettiğinizde takviminiz de güncellenir.</p>
     {% if program.Kaydedildi and program.PaylasimKodu %}
     <div class="paylas-kutu" style="margin-top:0">
-      <input id="tlink" readonly value="{{ request.host_url }}paylas/{{ program.PaylasimKodu }}/takvim.ics" onclick="this.select()">
+      <input id="tlink" aria-label="Takvim abonelik bağlantısı" readonly value="{{ request.host_url }}paylas/{{ program.PaylasimKodu }}/takvim.ics" onclick="this.select()">
       <button class="dugme kucuk" type="button" onclick="navigator.clipboard.writeText(document.getElementById('tlink').value);this.textContent='Kopyalandı ✓'">Kopyala</button>
     </div>
     <p style="font-size:13px;color:var(--soluk);margin-bottom:0"><b>Google Takvim:</b> Diğer takvimler → <b>+</b> → URL ile → bağlantıyı yapıştırın.</p>
@@ -749,7 +769,7 @@ ONERI = """
         <tbody>{% for a in alanlar %}{% set i = loop.index0 %}<tr>
           <td><label style="display:flex;gap:8px;align-items:center;margin:0;font-weight:500">
             <input type="checkbox" name="ilgi" value="{{ a }}" style="width:auto" {{ 'checked' if a in profil.ilgi_alanlari }}> {{ a }}</label></td>
-          <td><select name="ort{{ i }}"><option value="">Ders almadım</option>
+          <td><select name="ort{{ i }}" aria-label="{{ a }} not ortalaması"><option value="">Ders almadım</option>
             {% for deger, etiket in not_secenekleri %}<option value="{{ deger }}" {{ 'selected' if profil.basari.get(a) is not none and '%.1f'|format(profil.basari.get(a)) == deger }}>{{ etiket }}</option>{% endfor %}
           </select></td>
         </tr>{% endfor %}</tbody>
@@ -836,11 +856,11 @@ KARSILASTIRMA = """
 <div class="iki-kolon">
   <div class="kart"><h2>Yeni alternatif</h2><p class="alt">Şubeleri işaretle, bir ad ver. Asıl programın değişmez.</p>
     <form method="post" action="/karsilastir/yeni">
-      <label>Alternatif adı</label><input name="ad" maxlength="40" placeholder="Ör. Cuma boş kalsın" required>
+      <label for="f859-ad">Alternatif adı</label><input id="f859-ad" name="ad" maxlength="40" placeholder="Ör. Cuma boş kalsın" required>
       <div class="tablo-kap" style="max-height:320px;overflow:auto;margin-top:12px"><table>
         <thead><tr><th></th><th>Ders</th><th>Gün / saat</th><th>AKTS</th></tr></thead>
         <tbody>{% for k in katalog %}<tr>
-          <td><input type="checkbox" name="sube" value="{{ k.SubeId }}" style="width:auto"></td>
+          <td><input type="checkbox" name="sube" value="{{ k.SubeId }}" style="width:auto" aria-label="{{ k.DersKodu }} {{ k.Gun }} {{ k.Saat }} şubesini seç"></td>
           <td><span class="kod">{{ k.DersKodu }}</span>{% if k.Secmeli %} <span class="rozet mavi">Seçmeli</span>{% endif %}<span class="ikincil">{{ k.DersAdi }}</span></td>
           <td>{{ k.Gun }} {{ k.Saat }}–{{ k.BitisSaati }}</td><td>{{ k.AKTS }}</td></tr>{% endfor %}</tbody>
       </table></div>
@@ -849,7 +869,7 @@ KARSILASTIRMA = """
   <div class="kart"><h2>Mevcut programı kopyala</h2>
     <p class="alt">Mevcut programının bir kopyasını alternatif olarak sakla; sonra Ders Programım sayfasında değişiklik yapıp ikisini karşılaştır.</p>
     <form method="post" action="/karsilastir/yeni"><input type="hidden" name="kaynak" value="mevcut">
-      <label>Kopyanın adı</label><input name="ad" maxlength="40" placeholder="Ör. İlk planım" required>
+      <label for="f872-ad">Kopyanın adı</label><input id="f872-ad" name="ad" maxlength="40" placeholder="Ör. İlk planım" required>
       <button class="dugme" style="margin-top:14px" {{ 'disabled' if alternatif_sayisi >= en_fazla }}>Kopyala</button>
     </form></div>
 </div>
@@ -930,11 +950,11 @@ RAPOR = """
 
 <div class="kart"><div class="kart-bas"><h2>Tamamlanan dersler</h2><span class="ikincil">Geçmiş dönemlerde aldığınız dersler (tekrar alınan derste son not sayılır)</span></div>
   <form method="post" action="/rapor/ders-ekle" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;align-items:end">
-    <div><label>Ders kodu</label><input name="kod" maxlength="12" required placeholder="BIL101"></div>
-    <div><label>Ders adı</label><input name="ad" maxlength="80" placeholder="Katalogdaysa otomatik"></div>
-    <div><label>AKTS</label><input name="akts" type="number" min="1" max="30" placeholder="5"></div>
-    <div><label>Harf notu</label><select name="harf">{% for n in notlar %}<option>{{ n }}</option>{% endfor %}</select></div>
-    <div><label>Dönem</label><input name="donem" maxlength="20" required placeholder="2025-Güz"></div>
+    <div><label for="f953-kod">Ders kodu</label><input id="f953-kod" name="kod" maxlength="12" required placeholder="BIL101"></div>
+    <div><label for="f954-ad">Ders adı</label><input id="f954-ad" name="ad" maxlength="80" placeholder="Katalogdaysa otomatik"></div>
+    <div><label for="f955-akts">AKTS</label><input id="f955-akts" name="akts" type="number" min="1" max="30" placeholder="5"></div>
+    <div><label for="f956-harf">Harf notu</label><select id="f956-harf" name="harf">{% for n in notlar %}<option>{{ n }}</option>{% endfor %}</select></div>
+    <div><label for="f957-donem">Dönem</label><input id="f957-donem" name="donem" maxlength="20" required placeholder="2025-Güz"></div>
     <button class="dugme dolu">Ekle</button>
   </form>
   {% if tamamlananlar %}<div class="tablo-kap" style="margin-top:14px"><table>

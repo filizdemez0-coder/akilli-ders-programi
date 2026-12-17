@@ -37,7 +37,7 @@ import io
 CANLI_ORTAM = os.environ.get("CANLI_ORTAM") == "1"
 
 # Anlamsal sürümleme (MAJOR.MINOR.PATCH) - Hafta 8: vize ara sürümü
-SURUM = "0.12.1"
+SURUM = "0.14.0"
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("GIZLI_ANAHTAR", "akillidersprogrami_gizli_anahtar")
@@ -69,6 +69,13 @@ if not os.path.exists(DB_PATH):
     veritabanini_kur(DB_PATH)
 
 AKTIF_DONEM = "2026-Güz"
+
+
+@app.context_processor
+def ortak_sablon_degiskenleri():
+    """Hafta 14: YONETICI_PAROLASI tanımlıysa varsayılan yönetici parolası geçersizdir; giriş
+    sayfasındaki "admin / admin123" ipucu da gösterilmez (canlıda herkes yönetici olamasın)."""
+    return {"yonetici_ipucu": not os.environ.get("YONETICI_PAROLASI")}
 AKTS_UST_SINIR = 30   # İş kuralı: bir dönemde en fazla 30 AKTS alınabilir
 
 # Kaba kuvvet (brute force) koruması - Hafta 8 düzeltmesi:
@@ -215,6 +222,14 @@ def kayit():
                               mesaj="Kullanıcı adı boşluksuz ve en az 3, şifre en az 6 karakter olmalı ve geçerli bir e-posta girilmeli.")
 
         parola_hash = generate_password_hash(sifre)
+
+        # Hafta 13 düzeltmesi (H-13-3): "ali" varken "ALI" ya da "Ali" kaydolamaz; aksi hâlde
+        # iki hesap aynı kişi gibi görünür ve birbirinin yerine geçebilirdi.
+        conn = db_baglantisi()
+        if conn.execute("SELECT 1 FROM Kullanici WHERE lower(KullaniciAdi) = lower(?)", (kadi,)).fetchone():
+            conn.close()
+            return kamu_sayfa(KAYIT_SAYFASI, baslik="Kayıt Ol", mesaj="Bu kullanıcı adı zaten kayıtlı!")
+        conn.close()
 
         try:
             conn = db_baglantisi()
@@ -798,6 +813,17 @@ def alternatif_getir(conn, alternatif_id, ogrenci_id):
                         (alternatif_id, ogrenci_id)).fetchone()
 
 
+def bos_alternatif_adi(conn, ogrenci_id, alternatif_id, taban="Önceki program"):
+    """Hafta 13 düzeltmesi (H-13-2): eski program alternatif olarak saklanırken öğrencinin başka bir
+    alternatifiyle aynı ada düşmesin (UNIQUE(OgrenciId, Ad) → 500 hatası). İlk boş ad seçilir."""
+    kullanilan = {r[0] for r in conn.execute(
+        "SELECT Ad FROM AlternatifProgram WHERE OgrenciId = ? AND Id != ?", (ogrenci_id, alternatif_id))}
+    ad, n = taban, 2
+    while ad in kullanilan:
+        ad, n = f"{taban} ({n})", n + 1
+    return ad
+
+
 def alternatif_oturumlari(conn, alternatif_id):
     satirlar = conn.execute(
         SUBE_SORGUSU + " JOIN AlternatifDersleri ON AlternatifDersleri.SubeId = Sube.Id "
@@ -919,7 +945,7 @@ def alternatif_uygula(alternatif_id):
             conn.executemany("INSERT INTO AlternatifDersleri (AlternatifId, SubeId) VALUES (?, ?)",
                              [(alternatif_id, sid) for sid in eski])
             conn.execute("UPDATE AlternatifProgram SET Ad = ? WHERE Id = ?",
-                         (f"Önceki program #{alternatif_id}"[:40], alternatif_id))
+                         (bos_alternatif_adi(conn, program["OgrenciId"], alternatif_id), alternatif_id))
         else:
             conn.execute("DELETE FROM AlternatifProgram WHERE Id = ?", (alternatif_id,))
     conn.close()

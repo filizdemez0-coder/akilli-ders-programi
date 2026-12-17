@@ -11,6 +11,32 @@ Uygulamanın çalışan sürümü `/saglik` adresinde ve sayfa altında görün�
 
 ---
 
+## [0.14.0] — 2026-12-11 · Dokümantasyon, arayüz iyileştirme ve dağıtım hazırlığı
+- **README yeniden yazıldı:** özellikler, Windows/macOS kurulumu, ortam değişkenleri tablosu, testler, proje yapısı, dağıtım,
+  güvenlik özeti. Haftalık notlar `docs/HAFTALIK_GELISIM.md`'ye taşındı. Kurulum adımları temiz bir klasörde birebir denendi.
+- **Teknik dokümantasyon** (`docs/TEKNIK_DOKUMANTASYON.md`): mimari diyagramı, katmanlar, modüller, 26 rotanın HTTP API tablosu,
+  veri modeli, hata yönetimi, güvenlik, erişilebilirlik, dağıtım.
+- **Ortam değişkenleri:** `.env.example` (değer içermez). Yeni `YONETICI_PAROLASI`: canlıda ilk kurulumda yönetici parolası
+  ortam değişkeninden alınır; tanımlıysa giriş sayfasındaki `admin123` ipucu gizlenir.
+- **Gizli bilgi:** depo geçmişi API anahtarı için tarandı (yok). `database/proje.db` (test hesaplarının parola özetleri) depodan
+  çıkarıldı ve `.gitignore`'a eklendi; uygulama veritabanını ilk açılışta kendisi oluşturur.
+- **Arayüz/erişilebilirlik:** telefonda üst menü iki satıra iner (önceden Rapor, Karşılaştır, Takvim ekran dışında kalıyordu);
+  44 form alanı etikete bağlandı (`label for`/`aria-label`); "İçeriğe geç" bağlantısı; menüde `aria-current`; belirgin klavye
+  odağı (`:focus-visible`); `prefers-reduced-motion`. Panele Karşılaştır, Rapor ve Takvim kısayolları eklendi.
+- 4 yeni test (`tests/test_arayuz.py`): etiket denetimi, menü erişilebilirliği, yönetici parolası, depoda gizli anahtar yok. Toplam 83.
+
+## [0.13.0] — 2026-12-11 · Test ve hata ayıklama
+- Kod kapsamı ölçüldü (`coverage`, `.coveragerc`, `requirements-dev.txt`): %91 → %92.
+- `tests/test_sinir_ve_hata.py` (15 test): tam 30 AKTS kabul / 33 ret, ardışık dersler çakışmaz, aynı dersin iki şubesi,
+  olmayan şube (404), boş program, giriş yapmadan erişim, kayıt sınırları, katalog doğrulaması, en fazla 4 alternatif, bozuk sayısal girdi.
+- `tests/test_uctan_uca.py`: kayıt → program → çakışma → kaydet → paylaş → takvim → öneri → karşılaştır → rapor → CSV → çıkış.
+- **Düzeltilen hatalar** (ayrıntı: `docs/HATA_KAYITLARI.md`):
+  - H-13-2: "Önceki program" adında alternatif varken **Asıl program yap** 500 hatası veriyordu (UNIQUE ad çakışması) → boş ad seçiliyor.
+  - H-13-3: "ali" kayıtlıyken "ALI" kaydolabiliyordu → kullanıcı adı büyük/küçük harf duyarsız tekil.
+  - H-13-1: Rapor özetinde yanlış Türkçe ek ("0'ini", "4'ini") → cümle yeniden yazıldı.
+- Her hata için regresyon testi; düzeltmeler geri alındığında 3 testin de başarısız olduğu doğrulandı.
+- `docs/TEST_RAPORU.md` (test piramidi, kapsam tablosu), `docs/HATA_KAYITLARI.md` (bilinen/düzeltilen hata listesi). Toplam 79 test.
+
 ## [0.12.1] — 2026-12-11 · Rapor PDF olarak kaydedilebiliyor
 - Rapor sayfasına **🖨 PDF olarak kaydet** düğmesi eklendi (tarayıcının yazdırma → "PDF olarak kaydet" özelliği; ek kütüphane yok).
 - Yazdırma görünümü (`@media print`): menü, bildirim mesajları, formlar, düğmeler ve alt bilgi gizlenir; A4 sayfa, grafik renkleri korunur,
