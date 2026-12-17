@@ -1,4 +1,4 @@
-# Teknik Dokümantasyon (v0.14.0)
+# Teknik Dokümantasyon (v1.0.0 — final)
 
 ## 1. Mimari
 
@@ -106,3 +106,37 @@ renk tek başına anlam taşımaz (rozet metni) · telefonda menü iki satıra i
 `render.yaml` (Blueprint): Python 3.12.7, `pip install -r requirements.txt`, gunicorn 1 işçi × 4 iş parçacığı, sağlık kontrolü
 `/saglik`. Ücretsiz planda disk kalıcı değildir: her dağıtımda veritabanı `init_db.veritabanini_kur()` ile örnek verilerden
 yeniden kurulur. Kalıcı veri için Render kalıcı disk ya da PostgreSQL gerekir (ileride).
+
+## 9. Mimari kararlar (artı / eksi)
+
+| Karar | Neden seçtim (artı) | Bedeli (eksi) | Ne zaman değiştirirdim |
+|---|---|---|---|
+| **Flask monolit** (tek uygulama, tek süreç) | Az kod, öğrenmesi kolay, tek komutla çalışır, tek yerde hata ayıklanır | Büyüdükçe `app.py` şişiyor (1000+ satır); parçaları ayrı ölçeklenemez | `app.py`'yi Flask *Blueprint*'lere bölerdim (öğrenci, yönetici, rapor…) |
+| **Sunucu tarafı HTML (Jinja)**, ayrı ön yüz yok | JavaScript çatısı yok; sayfa hızlı açılır; otomatik XSS kaçışı | Sayfa her işlemde yeniden yüklenir; mobil uygulama için ayrı API gerekir | Mobil uygulama gerekirse JSON API eklerdim |
+| **SQLite** | Kurulum yok, tek dosya, testlerde geçici veritabanı | Aynı anda çok yazmada kilitlenir; Render ücretsiz planda disk kalıcı değil | Çok kullanıcıda **PostgreSQL** |
+| **İş mantığı saf fonksiyonlarda** (`cakisma`, `karsilastirma`, `rapor`) | Veritabanısız birim testi; aynı kod sayfada, CSV'de ve testte | Veriyi fonksiyona uygun biçime çevirme kodu gerekiyor | Değiştirmezdim |
+| **Yapay zekâ yalnızca öneride, sonuç kodla doğrulanıyor** | Uydurma ders/çakışma öğrenciye ulaşmaz; AI çökse de öneri gelir | Ek doğrulama kodu; model her şeyi seçemez | Değiştirmezdim |
+| **Karşılaştırma ve rapor için yapay zekâ değil formül** | Her seferinde aynı ve açıklanabilir sonuç; ücretsiz, hızlı | Formül ağırlıkları benim seçimim, kişiye uyarlanmıyor | Ağırlıkları öğrencinin seçmesine izin verirdim |
+| **Harici API'ler isteğe bağlı** (yedek yol) | Anahtar yoksa ya da servis çökerse uygulama çalışmaya devam eder | İki yol (API + yedek) test edilmeli | Değiştirmezdim |
+| **Render ücretsiz plan** | Ücretsiz, GitHub'a her gönderimde otomatik yayın | 15 dk boşta uyur; disk kalıcı değil | Ücretli plan + kalıcı disk/PostgreSQL |
+
+## 10. Ölçeklendirme yol haritası
+Bugünkü hâli bir bölüm (yüzlerce öğrenci) için yeterli. Bütün bir üniversite (on binlerce öğrenci, kayıt haftasında aynı anda) için sırasıyla:
+
+1. **Veritabanı:** SQLite → PostgreSQL (eşzamanlı yazma, kalıcı veri, yedekleme). Sorgular zaten parametreli SQL; değişiklik az.
+2. **Uygulama sunucusu:** gunicorn işçi sayısını artırmak, birden çok sunucu + yük dengeleyici. Oturum çerezde olduğu için sunucular durumsuz; ölçeklemeye hazır.
+3. **Önbellek:** Katalog ve resmî tatiller nadiren değişir → Redis önbelleği (tatiller bugün de 24 saat bellekte önbellekleniyor).
+4. **Ağır işleri arka plana almak:** Yapay zekâ önerisi 5–20 saniye sürebilir → iş kuyruğu (Celery/RQ); öğrenci beklemez, sonuç hazır olunca görür.
+5. **Kod yapısı:** `app.py`'yi Blueprint'lere bölmek; giriş deneme sayacını bellekten Redis'e taşımak (çok sunucuda ortak sayaç).
+6. **Gözlemleme:** `/saglik` zaten var; yanıt süresi ve hata oranı izleme (log toplama, uyarı).
+
+## 11. Sürüm geçmişi (özet)
+| Sürüm | Hafta | Modül |
+|---|---|---|
+| v0.8.0 | 8 | Vize ara sürümü: kullanıcı, katalog, program oluşturucu, çakışma tespiti |
+| v0.10.x | 9–10 | Takvim (.ics + Calendarific), yapay zekâ seçmeli ders önerisi (Gemini) |
+| v0.11.0 | 11 | Program karşılaştırma |
+| v0.12.x | 12 | Ders yükü ve ilerleme raporu, CSV/PDF |
+| v0.13.0 | 13 | Test ve hata ayıklama (3 hata düzeltildi) |
+| v0.14.0 | 14 | Dokümantasyon, erişilebilirlik, dağıtım hazırlığı |
+| **v1.0.0** | **15** | **Final sürüm**: son entegrasyon doğrulaması (tüm sayfalar ve bağlantılar), final dokümantasyon, savunma demosu |

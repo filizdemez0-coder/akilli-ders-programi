@@ -4,7 +4,7 @@
 ders yükünü ve mezuniyet ilerlemesini izlemesini ve ilgi alanlarına göre **yapay zekâ destekli seçmeli ders önerisi**
 almasını sağlayan web uygulaması.
 
-**Canlı:** https://akilli-ders-programi.onrender.com · **Sürüm:** 0.14.0 · **Ders:** Bilgisayar Uygulamaları I — P18
+**Canlı:** https://akilli-ders-programi.onrender.com · **Sürüm:** 1.0.0 (final) · **Ders:** Bilgisayar Uygulamaları I — P18
 **Öğrenci:** Filiz DEMEZ (251161022) · Bingöl Üniversitesi, Bilgisayar Programcılığı
 
 > Ücretsiz Render planında uygulama 15 dakika kullanılmayınca uyur; ilk açılış 30–60 saniye sürebilir.
@@ -80,9 +80,9 @@ PowerShell'de geçici tanımlama: `$env:GEMINI_API_KEY="anahtarınız"` · macOS
 ## Testler
 
 ```bash
-python -m unittest discover tests -v                                        # 79 test
+python -m unittest discover tests -v                                        # 87 test
 pip install -r requirements-dev.txt                                         # kapsam aracı (bir kez)
-python -m coverage run -m unittest discover tests && python -m coverage report   # kapsam %92
+python -m coverage run -m unittest discover tests && python -m coverage report   # kapsam %93
 ```
 Testler geçici bir veritabanı kullanır, `proje.db`'ye dokunmaz ve gerçek API'lere gitmez.
 Ayrıntılar: [`docs/TEST_RAPORU.md`](docs/TEST_RAPORU.md) · bulunan ve düzeltilen hatalar: [`docs/HATA_KAYITLARI.md`](docs/HATA_KAYITLARI.md)
@@ -102,7 +102,7 @@ backend/
   oneri.py          Seçmeli ders önerisi: aday eleme, istem, Gemini, doğrulama, yedek
   karsilastirma.py  Program karşılaştırma ölçütleri ve puanlama
   rapor.py          Ders yükü, mezuniyet ilerlemesi, bildirimler, CSV
-tests/              79 test (birim, entegrasyon, uçtan uca) + yardimci.py
+tests/              87 test (birim, entegrasyon, uçtan uca, final duman testi) + yardimci.py
 docs/               Teknik dokümantasyon, test raporu, hata kayıtları, sözlü hazırlık, diyagram kaynakları
 database/           ER diyagramı (proje.db yerelde oluşur, depoya gönderilmez)
 init_db.py          Veritabanını sıfırdan kurar
@@ -114,7 +114,7 @@ render.yaml, Procfile, requirements.txt, .python-version   Dağıtım ayarları
 2. *Environment* bölümüne `TATIL_API_ANAHTARI`, `GEMINI_API_KEY` ve önerilen `YONETICI_PAROLASI` değerlerini girin.
    `GIZLI_ANAHTAR` otomatik üretilir.
 3. `main` dalına her `git push` sonrası Render yeni sürümü kendiliğinden yayına alır.
-   Kontrol: `https://<adres>/saglik` → `{"durum": "ok", "surum": "0.14.0", ...}`
+   Kontrol: `https://<adres>/saglik` → `{"durum": "ok", "surum": "1.0.0", ...}`
 
 **Not:** Ücretsiz planda kalıcı disk yoktur; her yeni dağıtımda veritabanı örnek verilerle yeniden oluşturulur
 (sonradan eklenen hesaplar ve dersler silinir).
@@ -131,5 +131,5 @@ API anahtarları yalnızca ortam değişkeninde · CSV'de formül enjeksiyonu ko
 | [`docs/TEST_RAPORU.md`](docs/TEST_RAPORU.md) · [`docs/HATA_KAYITLARI.md`](docs/HATA_KAYITLARI.md) | Test piramidi, kapsam, ayıklanan hatalar |
 | [`docs/HAFTALIK_GELISIM.md`](docs/HAFTALIK_GELISIM.md) · [`CHANGELOG.md`](CHANGELOG.md) | Hafta hafta yapılanlar, sürüm geçmişi |
 | [`docs/AI_KULLANIM_GUNLUGU.md`](docs/AI_KULLANIM_GUNLUGU.md) | Geliştirmede yapay zekâ kullanımı |
-| `docs/SOZLU_HAZIRLIK*.md` · [`docs/DEMO_SENARYOSU.md`](docs/DEMO_SENARYOSU.md) | Sözlü sınav ve demo notları |
+| [`docs/DEMO_SENARYOSU.md`](docs/DEMO_SENARYOSU.md) · `docs/SOZLU_HAZIRLIK*.md` | Final savunma demosu (10 dk), sözlü sınav notları |
 | `database/er_diyagrami.png` · `docs/mimari.png` | ER ve mimari diyagramları |

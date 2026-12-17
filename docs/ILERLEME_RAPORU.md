@@ -74,3 +74,13 @@
 | Arayüz iyileştirmeleri | ✅ Telefon menüsü, 44 alan etiketlendi, klavye odağı | `tests/test_arayuz.py` |
 
 **Test:** 83/83 geçti.
+
+## Hafta 15 — Final entegrasyon ve savunma (`v1.0.0`, 17.12.2026)
+
+| Kontrol kriteri | Durum | Kanıt |
+|---|---|---|
+| Tüm modüller entegre ve çalışıyor | ✅ Öğrenci/yönetici/ziyaretçi için tüm sayfalar ve iç bağlantılar 404/500 vermiyor | `tests/test_final.py` |
+| Dokümantasyon tam | ✅ README, teknik doküman (mimari kararlar, ölçeklendirme), test raporu, hata kayıtları, demo senaryosu | `docs/` |
+| Öğrenci sistemin tamamını açıklayabiliyor | ✅ 10 dk demo + 5 soru + jüri soruları | `docs/DEMO_SENARYOSU.md`, `docs/SOZLU_HAZIRLIK_H15.md` |
+
+**Test:** 87/87 geçti, kapsam %93. **Final sürüm:** `v1.0.0`.

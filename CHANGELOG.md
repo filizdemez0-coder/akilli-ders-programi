@@ -11,6 +11,15 @@ Uygulamanın çalışan sürümü `/saglik` adresinde ve sayfa altında görün�
 
 ---
 
+## [1.0.0] — 2026-12-17 · Final sürüm (Hafta 15)
+- **Son entegrasyon doğrulaması:** `tests/test_final.py` (4 duman testi). Öğrenci, yönetici ve giriş yapmamış ziyaretçi için
+  uygulamadaki her sayfa açılıyor ve sayfalardaki tüm iç bağlantılar (menü, kısayollar, düğmeler, CSV, .ics, paylaşım) takip
+  ediliyor; hiçbiri 404/500 vermiyor. Toplam 87 test, kapsam %93.
+- **Final dokümantasyon:** teknik dokümana mimari kararların artı/eksileri, ölçeklendirme yol haritası ve sürüm geçmişi eklendi;
+  demo senaryosu 10 dakikalık final savunmasına göre yeniden yazıldı (`docs/DEMO_SENARYOSU.md`); final sözlü hazırlık
+  (`docs/SOZLU_HAZIRLIK_H15.md`).
+- Sürüm `1.0.0` olarak etiketlendi (`v1.0.0`). Kodda işlev değişikliği yapılmadı ("son gün büyük değişiklik yapma").
+
 ## [0.14.0] — 2026-12-11 · Dokümantasyon, arayüz iyileştirme ve dağıtım hazırlığı
 - **README yeniden yazıldı:** özellikler, Windows/macOS kurulumu, ortam değişkenleri tablosu, testler, proje yapısı, dağıtım,
   güvenlik özeti. Haftalık notlar `docs/HAFTALIK_GELISIM.md`'ye taşındı. Kurulum adımları temiz bir klasörde birebir denendi.

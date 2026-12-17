@@ -1,6 +1,10 @@
-# Test Sonuç Raporu (Hafta 13 · v0.13.0)
+# Test Sonuç Raporu (Hafta 13 · v0.13.0 — final güncellemesi v1.0.0)
 
-**Sonuç: 79 / 79 test geçti · kod kapsamı %92** (11.12.2026)
+**Final (v1.0.0, 17.12.2026): 87 / 87 test geçti · kod kapsamı %93**
+
+Hafta 13 sonunda: 79 / 79 test, kapsam %92. Sonra eklenenler: Hafta 14 `test_arayuz.py` (4 test: erişilebilirlik, yönetici parolası,
+depoda gizli anahtar yok), Hafta 15 `test_final.py` (4 duman testi: öğrenci, yönetici ve ziyaretçi için tüm sayfalar ve
+sayfalardaki tüm iç bağlantılar 404/500 vermeden açılıyor).
 
 ```
 python -m unittest discover tests -v        # tüm testler
